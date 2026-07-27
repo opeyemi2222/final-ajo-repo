@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="AJO Savings — Sign in to manage your savings group, track contributions, and schedule payments.">
+    <title>AJO Savings — Sign In</title>
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
+
+    <style>
+        :root {
+            --primary: #0b2d89;
+            --primary-dark: #08236b;
+            --primary-light: #eaf2ff;
+            --secondary: #ffb700;
+            --bg: #f5f7fb;
+            --border: #dce3ed;
+            --text: #172033;
+            --muted: #6b7280;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: var(--bg);
+            font-family: Arial, sans-serif;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* ===== LAYOUT ===== */
+        .login-wrapper {
+            display: flex;
+            width: 100%;
+            min-height: 100vh;
+        }
+
+        /* ===== BRAND PANEL ===== */
+        .brand-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 60px 50px;
+            background: var(--primary);
+            color: #ffffff;
+        }
+
+        .brand-logo {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 50px;
+        }
+
+        .brand-logo-icon {
+            width: 52px;
+            height: 52px;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 26px;
+        }
+
+        .brand-logo h1 {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .brand-logo p {
+            margin: 2px 0 0;
+            font-size: 12px;
+            opacity: 0.75;
+        }
+
+        .brand-tagline h2 {
+            font-size: 32px;
+            font-weight: 700;
+            line-height: 1.3;
+            margin-bottom: 15px;
+        }
+
+        .brand-tagline p {
+            font-size: 15px;
+            opacity: 0.8;
+            line-height: 1.7;
+            max-width: 420px;
+        }
+
+        .brand-features {
+            margin-top: 45px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .brand-feature {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .brand-feature-icon {
+            width: 40px;
+            height: 40px;
+            background: rgba(255, 255, 255, 0.12);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+
+        .brand-feature p {
+            margin: 0;
+            font-size: 14px;
+            opacity: 0.85;
+        }
+
+        /* ===== FORM PANEL ===== */
+        .form-panel {
+            width: 480px;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 60px 50px;
+            background: #ffffff;
+        }
+
+        .form-panel-header {
+            margin-bottom: 35px;
+        }
+
+        .form-panel-header h2 {
+            margin: 0 0 8px;
+            font-size: 26px;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .form-panel-header p {
+            margin: 0;
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        /* ===== FORM ===== */
+        .login-form .form-label {
+            font-size: 14px;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 7px;
+        }
+
+        .login-form .form-control {
+            height: 46px;
+            padding: 0 14px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 14px;
+            transition: 0.2s ease;
+        }
+
+        .login-form .form-control:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(11, 45, 137, 0.1);
+        }
+
+        .input-password {
+            position: relative;
+        }
+
+        .input-password .form-control {
+            padding-right: 46px;
+        }
+
+        .toggle-password {
+            position: absolute;
+            right: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: var(--muted);
+            font-size: 17px;
+            padding: 0;
+            cursor: pointer;
+            line-height: 1;
+        }
+
+        .login-btn {
+            width: 100%;
+            height: 48px;
+            background: var(--primary);
+            color: #ffffff;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            transition: 0.2s ease;
+            margin-top: 8px;
+        }
+
+        .login-btn:hover {
+            background: var(--primary-dark);
+            transform: translateY(-1px);
+        }
+
+        .login-btn:active {
+            transform: translateY(0);
+        }
+
+        .forgot-link {
+            color: var(--primary);
+            font-size: 13px;
+            text-decoration: none;
+        }
+
+        .forgot-link:hover {
+            text-decoration: underline;
+        }
+
+        /* ===== ALERT — handled by Bootstrap alert classes ===== */
+
+        /* ===== DIVIDER ===== */
+        .form-divider {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 22px 0;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .form-divider::before,
+        .form-divider::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background: var(--border);
+        }
+
+        /* ===== DEMO BOX ===== */
+        .demo-box {
+            padding: 16px;
+            background: var(--primary-light);
+            border-radius: 10px;
+            border: 1px solid #c7d9f9;
+        }
+
+        .demo-box p {
+            margin: 0 0 10px;
+            font-size: 13px;
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .demo-box .demo-item {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            color: #374151;
+            padding: 3px 0;
+        }
+
+        .demo-box .demo-item span {
+            color: var(--muted);
+        }
+
+        .demo-fill-btn {
+            width: 100%;
+            margin-top: 12px;
+            padding: 8px;
+            background: var(--primary);
+            color: #ffffff;
+            border: none;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s ease;
+        }
+
+        .demo-fill-btn:hover {
+            background: var(--primary-dark);
+        }
+
+        /* ===== MOBILE ===== */
+        @media (max-width: 900px) {
+            .brand-panel {
+                display: none;
+            }
+
+            .form-panel {
+                width: 100%;
+                padding: 40px 24px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="login-wrapper">
+
+        <!-- ===== BRAND PANEL ===== -->
+        <div class="brand-panel">
+
+            <div class="brand-logo">
+                <div class="brand-logo-icon">
+                    <i class="bi bi-piggy-bank-fill"></i>
+                </div>
+                <div>
+                    <h1>AJO Savings</h1>
+                    <p>Build a Better Tomorrow</p>
+                </div>
+            </div>
+
+            <div class="brand-tagline">
+                <h2>Manage your savings group with ease</h2>
+                <p>Track contributions, schedule payments, and stay on top of your AJO savings — all in one place.</p>
+            </div>
+
+            <div class="brand-features">
+                <div class="brand-feature">
+                    <div class="brand-feature-icon"><i class="bi bi-wallet2"></i></div>
+                    <p>Track your contributions and savings in real time</p>
+                </div>
+                <div class="brand-feature">
+                    <div class="brand-feature-icon"><i class="bi bi-calendar-check"></i></div>
+                    <p>Schedule and manage upcoming payments</p>
+                </div>
+                <div class="brand-feature">
+                    <div class="brand-feature-icon"><i class="bi bi-shield-check"></i></div>
+                    <p>Secure and private — your data stays on your device</p>
+                </div>
+            </div>
+
+        </div>
+
+
+        <!-- ===== FORM PANEL ===== -->
+        <div class="form-panel">
+
+            <div class="form-panel-header">
+                <h2>Welcome back</h2>
+                <p>Sign in to your AJO Savings account</p>
+            </div>
+
+            <!-- Alert -->
+            <div class="alert d-none mb-3 d-flex align-items-center gap-2" id="loginAlert" role="alert">
+                <i class="bi flex-shrink-0" id="loginAlertIcon"></i>
+                <span id="loginAlertMessage"></span>
+            </div>
+
+            <!-- Login Form -->
+            <form class="login-form" id="loginForm" novalidate>
+
+                <div class="mb-4">
+                    <label class="form-label" for="loginEmail">Email Address</label>
+                    <input type="email" class="form-control" id="loginEmail" placeholder="you@example.com"
+                        autocomplete="email" required>
+                </div>
+
+                <div class="mb-2">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <label class="form-label mb-0" for="loginPassword">Password</label>
+                        <a href="#" class="forgot-link">Forgot password?</a>
+                    </div>
+                    <div class="input-password">
+                        <input type="password" class="form-control" id="loginPassword" placeholder="Enter your password"
+                            autocomplete="current-password" required>
+                        <button type="button" class="toggle-password" id="togglePassword"
+                            aria-label="Show or hide password">
+                            <i class="bi bi-eye" id="togglePasswordIcon"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="form-check mb-4 mt-3">
+                    <input class="form-check-input" type="checkbox" id="rememberMe">
+                    <label class="form-check-label" for="rememberMe" style="font-size:14px; color:#374151;">
+                        Remember me
+                    </label>
+                </div>
+
+                <button type="submit" class="login-btn">
+                    Sign In
+                </button>
+
+            </form>
+
+            <!-- Sign up link -->
+            <p style="text-align:center; margin-top:22px; font-size:14px; color:var(--muted);">
+                Don't have an account?
+                <a href="./register.html" style="color:var(--primary); font-weight:600; text-decoration:none;">
+                    Create one
+                </a>
+            </p>
+
+            <!-- <div class="form-divider">or use demo credentials</div>
+
+             Demo Credentials Box
+            <div class="demo-box">
+                <p><i class="bi bi-info-circle me-1"></i> Demo Account</p>
+                <div class="demo-item">
+                    <span>Email</span>
+                    <strong>demo@ajosavings.com</strong>
+                </div>
+                <div class="demo-item">
+                    <span>Password</span>
+                    <strong>demo1234</strong>
+                </div>
+                <button type="button" class="demo-fill-btn" id="demoFillBtn">
+                    <i class="bi bi-lightning-fill me-1"></i> Fill Demo Credentials
+                </button>
+            </div> -->
+
+        </div>
+
+    </div>
+
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        // ===== DEMO USERS =====
+        const DEMO_USERS = [
+            {
+                email: "demo@ajosavings.com",
+                password: "demo1234",
+                name: "Akin John Ojo",
+                phone: "08012345678",
+                group: "AJO Savings Group",
+                memberSince: "May 2024",
+                role: "Savings Member"
+            }
+        ];
+
+        // ===== ELEMENTS =====
+        const loginForm = document.getElementById("loginForm");
+        const loginEmail = document.getElementById("loginEmail");
+        const loginPassword = document.getElementById("loginPassword");
+        const loginAlert = document.getElementById("loginAlert");
+        const loginAlertMsg = document.getElementById("loginAlertMessage");
+        const togglePassword = document.getElementById("togglePassword");
+        const toggleIcon = document.getElementById("togglePasswordIcon");
+        const demoFillBtn = document.getElementById("demoFillBtn");
+
+        // ===== TOGGLE PASSWORD VISIBILITY =====
+        togglePassword.addEventListener("click", function () {
+            const isPassword = loginPassword.type === "password";
+            loginPassword.type = isPassword ? "text" : "password";
+            toggleIcon.className = isPassword ? "bi bi-eye-slash" : "bi bi-eye";
+        });
+
+        // ===== DEMO FILL =====
+        demoFillBtn.addEventListener("click", function () {
+            loginEmail.value = "demo@ajosavings.com";
+            loginPassword.value = "demo1234";
+            hideAlert();
+        });
+
+        // ===== SHOW ALERT =====
+        function showAlert(message, type) {
+            const map = {
+                success: { cls: "alert-success", icon: "bi-check-circle-fill" },
+                error:   { cls: "alert-danger",  icon: "bi-exclamation-circle-fill" }
+            };
+            const cfg = map[type] || map.error;
+
+            loginAlert.className = "alert " + cfg.cls + " d-flex align-items-center gap-2 mb-3";
+            document.getElementById("loginAlertIcon").className = "bi " + cfg.icon + " flex-shrink-0";
+            loginAlertMsg.textContent = message;
+            loginAlert.classList.remove("d-none");
+        }
+
+        function hideAlert() {
+            loginAlert.className = "alert d-none mb-3 d-flex align-items-center gap-2";
+        }
+
+        // ===== LOGIN FORM SUBMIT =====
+        loginForm.addEventListener("submit", function (e) {
+            e.preventDefault();
+            hideAlert();
+
+            const email = loginEmail.value.trim().toLowerCase();
+            const password = loginPassword.value;
+
+            if (!email || !password) {
+                showAlert("Please enter your email and password.", "error");
+                return;
+            }
+
+            const user = DEMO_USERS.find(
+                u => u.email.toLowerCase() === email && u.password === password
+            );
+
+            if (!user) {
+                showAlert("Incorrect email or password. Please try again.", "error");
+                loginPassword.value = "";
+                loginPassword.focus();
+                return;
+            }
+
+            // Save user session
+            localStorage.setItem("user", JSON.stringify(user));
+
+            showAlert("Signed in successfully. Redirecting…", "success");
+
+            setTimeout(function () {
+                window.location.href = "./dashboard/user.html";
+            }, 1000);
+        });
+    </script>
+
+</body>
+
+</html>

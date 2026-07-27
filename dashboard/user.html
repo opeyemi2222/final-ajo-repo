@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="AJO Savings — Your personal savings dashboard. Track contributions, payments, and savings progress.">
+
+    <title>AJO Savings — Dashboard</title>
+
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
+
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="./user.css">
+
+</head>
+
+
+<body>
+
+
+    <!-- =========================================
+         DASHBOARD WRAPPER
+    ========================================== -->
+
+    <div class="dashboard-wrapper">
+
+
+        <!-- =====================================
+             SIDEBAR
+        ====================================== -->
+
+        <aside class="dashboard-sidebar" id="dashboardSidebar">
+
+
+            <!-- =================================
+                 LOGO
+            ================================== -->
+
+            <div class="dashboard-logo">
+
+                <div class="logo-icon">
+                    <i class="bi bi-piggy-bank-fill"></i>
+                </div>
+
+                <div>
+
+                    <h4>AJO Savings</h4>
+
+                    <span>
+                        Build a Better Tomorrow
+                    </span>
+
+                </div>
+
+            </div>
+
+
+            <!-- =================================
+     SIDEBAR NAVIGATION
+================================== -->
+
+            <div class="nav flex-column nav-pills dashboard-tabs" id="dashboardTabs" role="tablist">
+
+                <p class="sidebar-label">
+                    MY ACCOUNT
+                </p>
+
+                <!-- Dashboard -->
+                <button class="nav-link active" id="dashboard-tab" data-bs-toggle="pill" data-bs-target="#dashboard"
+                    type="button" role="tab" aria-controls="dashboard" aria-selected="true">
+
+                    <i class="bi bi-house-door-fill"></i>
+
+                    <span>
+                        Dashboard
+                    </span>
+
+                </button>
+
+
+                <!-- My Contributions -->
+                <button class="nav-link" id="contributions-tab" data-bs-toggle="pill" data-bs-target="#contributions"
+                    type="button" role="tab" aria-controls="contributions" aria-selected="false">
+
+                    <i class="bi bi-cash-stack"></i>
+
+                    <span>
+                        My Contributions
+                    </span>
+
+                </button>
+
+
+                <!-- My Payments -->
+                <button class="nav-link" id="payments-tab" data-bs-toggle="pill" data-bs-target="#payments"
+                    type="button" role="tab" aria-controls="payments" aria-selected="false">
+
+                    <i class="bi bi-credit-card-fill"></i>
+
+                    <span>
+                        My Payments
+                    </span>
+
+                </button>
+
+
+                <!-- My Savings -->
+                <button class="nav-link" id="savings-tab" data-bs-toggle="pill" data-bs-target="#savings" type="button"
+                    role="tab" aria-controls="savings" aria-selected="false">
+
+                    <i class="bi bi-piggy-bank-fill"></i>
+
+                    <span>
+                        My Savings
+                    </span>
+
+                </button>
+
+
+                <!-- Payment Schedule -->
+                <button class="nav-link" id="schedule-tab" data-bs-toggle="pill" data-bs-target="#schedule"
+                    type="button" role="tab" aria-controls="schedule" aria-selected="false">
+
+                    <i class="bi bi-calendar-event-fill"></i>
+
+                    <span>
+                        Payment Schedule
+                    </span>
+
+                </button>
+
+
+                <!-- My Profile - SEPARATE PAGE -->
+                <a href="../profile/profile.html" class="nav-link">
+
+                    <i class="bi bi-person-fill"></i>
+
+                    <span>
+                        My Profile
+                    </span>
+
+                </a>
+
+            </div>
+
+
+            <!-- =================================
+     SIDEBAR FOOTER
+================================== -->
+
+            <div class="sidebar-footer">
+
+                <!-- Settings - SEPARATE PAGE -->
+                <a href="../settings/settings.html" class="nav-link sidebar-settings">
+
+                    <i class="bi bi-gear-fill"></i>
+
+                    <span>
+                        Settings
+                    </span>
+
+                </a>
+
+                <!-- Logout -->
+                <button class="sidebar-logout" id="logoutBtn" type="button">
+
+                    <i class="bi bi-box-arrow-right"></i>
+
+                    <span>
+                        Logout
+                    </span>
+
+                </button>
+
+            </div>
+
+        </aside>
+
+
+
+        <!-- =====================================
+             MAIN CONTENT
+        ====================================== -->
+
+        <main class="dashboard-main">
+
+
+            <!-- =================================
+                 MOBILE HEADER
+            ================================== -->
+
+            <header class="mobile-dashboard-header">
+
+
+                <button class="dashboard-menu-btn" id="dashboardMenuBtn" type="button">
+
+                    <i class="bi bi-list"></i>
+
+                </button>
+
+
+                <div class="mobile-logo">
+
+                    <i class="bi bi-piggy-bank-fill"></i>
+
+                    <span>
+                        AJO Savings
+                    </span>
+
+                </div>
+
+
+                <div class="mobile-user-info">
+
+                    <div class="mobile-user-avatar" id="mobileHeaderAvatar"></div>
+
+                    <span class="mobile-user-name" id="mobileHeaderName"></span>
+
+                </div>
+
+
+            </header>
+
+
+
+            <!-- =================================
+                 TAB CONTENT
+            ================================== -->
+
+            <div class="tab-content" id="dashboardTabsContent">
+
+
+                <!-- =================================
+                     DASHBOARD
+                ================================== -->
+
+                <div class="tab-pane fade show active" id="dashboard" role="tabpanel" aria-labelledby="dashboard-tab"
+                    tabindex="0">
+
+
+                    <!-- Dashboard Header -->
+
+                    <!-- Dashboard Header -->
+
+<div class="dashboard-header">
+
+    <div>
+
+        <h1>
+            Dashboard
+        </h1>
+
+        <p id="welcomeMessage">
+            Welcome back! Here's an overview of your savings.
+        </p>
+
+    </div>
+
+
+    <!-- User Profile -->
+
+    <div class="user-profile">
+
+        <div class="mobile-user-avatar" id="mobileUserAvatar">
+            AO
+        </div>
+
+        <div>
+
+            <strong id="dashboardUserName">
+                Akin John Ojo
+            </strong>
+
+            <small>
+                AJO Member
+            </small>
+
+        </div>
+
+    </div>
+
+
+</div>
+
+
+
+                    <!-- =================================
+                         STATISTICS
+                    ================================== -->
+
+                    <div class="row g-3 mb-4">
+
+
+                        <!-- Total Savings -->
+
+                        <div class="col-xl-3 col-md-6">
+
+                            <div class="stat-card">
+
+                                <div class="stat-icon blue">
+
+                                    <i class="bi bi-wallet2"></i>
+
+                                </div>
+
+                                <div>
+
+                                    <span>
+                                        Current Balance
+                                    </span>
+
+                                    <h3 id="overviewBalance">
+                                        ₦0
+                                    </h3>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+
+                        <!-- Contributions -->
+
+                        <div class="col-xl-3 col-md-6">
+
+                            <div class="stat-card">
+
+                                <div class="stat-icon green">
+
+                                    <i class="bi bi-arrow-down-circle"></i>
+
+                                </div>
+
+                                <div>
+
+                                    <span>
+                                        My Contributions
+                                    </span>
+
+                                    <h3 id="overviewContributions">
+                                        ₦0
+                                    </h3>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+
+                        <!-- Total Withdrawn -->
+
+                        <div class="col-xl-3 col-md-6">
+
+                            <div class="stat-card">
+
+                                <div class="stat-icon purple">
+
+                                    <i class="bi bi-arrow-up-circle"></i>
+
+                                </div>
+
+                                <div>
+
+                                    <span>
+                                        Total Withdrawn
+                                    </span>
+
+                                    <h3 id="overviewWithdrawn">
+                                        ₦0
+                                    </h3>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+
+                        <!-- Savings Goal -->
+
+                        <div class="col-xl-3 col-md-6">
+
+                            <div class="stat-card">
+
+                                <div class="stat-icon yellow">
+
+                                    <i class="bi bi-bullseye"></i>
+
+                                </div>
+
+                                <div>
+
+                                    <span>
+                                        Savings Goal
+                                    </span>
+
+                                    <h3 id="overviewGoal">
+                                        Not set
+                                    </h3>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+
+                    </div>
+
+
+
+                    <!-- =================================
+                         SAVINGS + CONTRIBUTIONS
+                    ================================== -->
+
+                    <div class="row g-4">
+
+
+                        <!-- Savings Progress -->
+
+                        <div class="col-lg-7">
+
+                            <div class="dashboard-card">
+
+
+                                <div class="card-heading">
+
+                                    <div>
+
+                                        <h4>
+                                            My Savings Progress
+                                        </h4>
+
+                                        <p>
+                                            Track your savings growth over time.
+                                        </p>
+
+                                    </div>
+
+                                </div>
+
+
+                                <!-- Chart -->
+
+                                <div class="chart-container">
+
+                                    <div class="chart-bars" id="overviewChartBars">
+                                        <!-- Rendered dynamically by user.js from contribData -->
+                                    </div>
+
+                                </div>
+
+
+                                <div class="chart-legend">
+
+                                    <span>
+
+                                        <i class="bi bi-circle-fill"></i>
+
+                                        My Contributions
+
+                                    </span>
+
+                                    <span>
+
+                                        <i class="bi bi-circle-fill payment-dot"></i>
+
+                                        Withdrawals
+
+                                    </span>
+
+                                </div>
+
+
+                            </div>
+
+                        </div>
+
+
+
+                        <!-- My Recent Contributions -->
+
+                        <div class="col-lg-5">
+
+                            <div class="dashboard-card">
+
+
+                                <div class="card-heading">
+
+                                    <div>
+
+                                        <h4>
+                                            My Recent Contributions
+                                        </h4>
+
+                                    </div>
+
+                                    <a href="#" onclick="openTab('contributions'); return false;">
+
+                                        View All
+
+                                    </a>
+
+                                </div>
+
+
+                                <div class="contribution-list" id="recentContribList">
+                                    <!-- Populated by user.js from contribData -->
+                                </div>
+
+                                <!-- Empty state -->
+                                <div class="text-center py-4 d-none" id="recentContribEmpty">
+                                    <i class="bi bi-piggy-bank fs-3 d-block mb-2 text-muted"></i>
+                                    <p class="text-muted mb-0" style="font-size:13px;">No contributions yet.</p>
+                                </div>
+
+
+                            </div>
+
+                        </div>
+
+
+                    </div>
+
+
+
+                    <!-- =================================
+                         UPCOMING PAYMENT + GROUP
+                    ================================== -->
+
+                    <div class="row g-4 mt-1">
+
+
+                        <!-- Upcoming Payment -->
+
+                        <div class="col-lg-7">
+
+                            <div class="dashboard-card">
+
+
+                                <div class="card-heading">
+
+                                    <div>
+
+                                        <h4>
+                                            Upcoming Payment
+                                        </h4>
+
+                                        <p>
+                                            Your next scheduled AJO contribution.
+                                        </p>
+
+                                    </div>
+
+                                </div>
+
+
+                                <div class="upcoming-payment" id="upcomingPaymentBlock">
+
+
+                                    <div class="payment-date" id="upcomingPaymentDateBlock">
+
+                                        <span id="upcomingPaymentMonth">
+                                            —
+                                        </span>
+
+                                        <strong id="upcomingPaymentDay">
+                                            —
+                                        </strong>
+
+                                    </div>
+
+
+                                    <div class="payment-details">
+
+                                        <strong id="upcomingPaymentName">
+                                            No upcoming payment
+                                        </strong>
+
+                                        <span id="upcomingPaymentFullDate">
+                                            —
+                                        </span>
+
+                                    </div>
+
+
+                                    <div class="payment-amount">
+
+                                        <span>
+                                            Amount
+                                        </span>
+
+                                        <strong id="upcomingPaymentAmount">
+                                            —
+                                        </strong>
+
+                                    </div>
+
+
+                                </div>
+
+                                <!-- Empty state when no upcoming payments -->
+                                <div class="text-center py-4 d-none" id="upcomingPaymentEmpty">
+                                    <i class="bi bi-calendar-check fs-3 d-block mb-2 text-muted"></i>
+                                    <p class="text-muted mb-0" style="font-size:13px;">No upcoming payments scheduled.</p>
+                                </div>
+
+
+                            </div>
+
+                        </div>
+
+
+
+                        <!-- Savings Group -->
+
+                        <div class="col-lg-5">
+
+                            <div class="dashboard-card">
+
+
+                                <div class="card-heading">
+
+                                    <div>
+
+                                        <h4>
+                                            My Savings Group
+                                        </h4>
+
+                                        <p>
+                                            Your current AJO group.
+                                        </p>
+
+                                    </div>
+
+                                </div>
+
+
+                                <div class="group-info">
+
+
+                                    <div class="group-icon">
+
+                                        <i class="bi bi-people-fill"></i>
+
+                                    </div>
+
+
+                                    <div>
+
+                                        <strong>
+                                            AJO Savings Group
+                                        </strong>
+
+                                        <span>
+                                            12 Members
+                                        </span>
+
+                                    </div>
+
+
+                                </div>
+
+
+                            </div>
+
+                        </div>
+
+
+                    </div>
+
+
+                </div>
+
+
+
+                <!-- =================================
+                     MY CONTRIBUTIONS
+                ================================== -->
+                <div class="tab-pane fade" id="contributions" role="tabpanel" aria-labelledby="contributions-tab"
+                    tabindex="0">
+
+                    <!-- Page Header -->
+                    <div class="page-header">
+                        <div>
+                            <h2>My Contributions</h2>
+                            <p>Set a savings goal, contribute, and track your progress.</p>
+                        </div>
+                    </div>
+
+
+                    <!-- ===== TOP ROW: Goal Setter + Action Form ===== -->
+                    <div class="row g-4 mb-4">
+
+
+                        <!-- Goal Setter -->
+                        <div class="col-lg-5">
+                            <div class="dashboard-card h-100">
+
+                                <div class="card-heading">
+                                    <div>
+                                        <h4><i class="bi bi-bullseye me-2 text-primary"></i>Savings Goal</h4>
+                                        <p>Set the target amount you want to save.</p>
+                                    </div>
+                                </div>
+
+                                <div class="contrib-goal-form">
+                                    <label class="contrib-label" for="goalAmountInput">Target Amount (₦)</label>
+                                    <div class="contrib-input-row">
+                                        <div class="contrib-input-wrap">
+                                            <span class="contrib-prefix">₦</span>
+                                            <input type="number" id="goalAmountInput" class="contrib-input"
+                                                placeholder="e.g. 100,000" min="1">
+                                        </div>
+                                        <button class="contrib-set-btn" id="setGoalBtn" type="button">
+                                            Set Goal
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Progress Section -->
+                                <div class="contrib-progress-section" id="contribProgressSection">
+
+                                    <div class="contrib-progress-header">
+                                        <span id="contribProgressLabel">Progress</span>
+                                        <strong id="contribProgressPct">0%</strong>
+                                    </div>
+
+                                    <div class="contrib-progress-track">
+                                        <div class="contrib-progress-fill" id="contribProgressFill"></div>
+                                    </div>
+
+                                    <div class="contrib-progress-amounts">
+                                        <span>Saved: <strong id="contribSavedAmt">₦0</strong></span>
+                                        <span>Goal: <strong id="contribGoalAmt">₦0</strong></span>
+                                    </div>
+
+                                </div>
+
+                            </div>
+                        </div>
+
+
+                        <!-- Contribute / Withdraw -->
+                        <div class="col-lg-7">
+                            <div class="dashboard-card h-100">
+
+                                <div class="card-heading">
+                                    <div>
+                                        <h4><i class="bi bi-arrow-left-right me-2 text-primary"></i>Withdraw or View</h4>
+                                        <p>Contributions are recorded automatically when you mark a payment as paid.</p>
+                                    </div>
+                                </div>
+
+                                <!-- Info notice -->
+                                <div class="contrib-info-notice">
+                                    <div class="contrib-info-icon">
+                                        <i class="bi bi-info-circle-fill"></i>
+                                    </div>
+                                    <p class="contrib-info-text">
+                                        To add a contribution: schedule a payment in
+                                        <a href="../dashboard/schedule.html" class="contrib-info-link">
+                                            <i class="bi bi-calendar-plus"></i> Schedule Payment
+                                        </a>,
+                                        then mark it as paid in
+                                        <a href="../payments/payments.html" class="contrib-info-link">
+                                            <i class="bi bi-credit-card-fill"></i> My Payments
+                                        </a>.
+                                    </p>
+                                </div>
+
+                                <!-- Alert feedback (for withdraw) -->
+                                <div class="alert d-none mb-3" id="contribAlert" role="alert"></div>
+
+                                <form id="contribActionForm" novalidate>
+
+                                    <div class="row g-3">
+
+                                        <!-- Amount -->
+                                        <div class="col-sm-6">
+                                            <label class="contrib-label" for="contribAmountInput">Withdrawal Amount (₦)</label>
+                                            <div class="contrib-input-wrap">
+                                                <span class="contrib-prefix">₦</span>
+                                                <input type="number" id="contribAmountInput" class="contrib-input"
+                                                    placeholder="Enter amount" min="1">
+                                            </div>
+                                        </div>
+
+                                        <!-- Note -->
+                                        <div class="col-sm-6">
+                                            <label class="contrib-label" for="contribNoteInput">Note <span class="text-muted" style="font-weight:400;">(optional)</span></label>
+                                            <input type="text" id="contribNoteInput" class="contrib-input"
+                                                placeholder="e.g. Emergency withdrawal" style="padding-left:14px;">
+                                        </div>
+
+                                    </div>
+
+                                    <!-- Withdraw Button only -->
+                                    <div class="contrib-action-btns">
+                                        <button type="button" class="contrib-btn contrib-btn-withdraw" id="withdrawBtn">
+                                            <i class="bi bi-dash-circle-fill"></i>
+                                            Withdraw
+                                        </button>
+                                    </div>
+
+                                </form>
+
+
+                                <!-- Stats Row -->
+                                <div class="contrib-stats-row">
+
+                                    <div class="contrib-stat">
+                                        <span>Total Contributed</span>
+                                        <strong id="statTotalContrib">₦0</strong>
+                                    </div>
+
+                                    <div class="contrib-stat-divider"></div>
+
+                                    <div class="contrib-stat">
+                                        <span>Total Withdrawn</span>
+                                        <strong id="statTotalWithdrawn">₦0</strong>
+                                    </div>
+
+                                    <div class="contrib-stat-divider"></div>
+
+                                    <div class="contrib-stat">
+                                        <span>Net Balance</span>
+                                        <strong id="statNetBalance">₦0</strong>
+                                    </div>
+
+                                </div>
+
+                            </div>
+                        </div>
+
+                    </div>
+
+
+                    <!-- ===== HISTORY TABLE ===== -->
+                    <div class="dashboard-card">
+
+                        <div class="card-heading">
+                            <div>
+                                <h4><i class="bi bi-clock-history me-2 text-primary"></i>Activity History</h4>
+                                <p>All contributions and withdrawals over time.</p>
+                            </div>
+                            <button class="contrib-clear-btn" id="clearHistoryBtn" type="button">
+                                <i class="bi bi-trash3"></i> Clear History
+                            </button>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table align-middle" id="contribHistoryTable">
+                                <thead>
+                                    <tr>
+                                        <th>Type</th>
+                                        <th>Amount</th>
+                                        <th>Note</th>
+                                        <th>Date & Time</th>
+                                        <th>Balance After</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="contribHistoryBody">
+                                    <!-- Rendered by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="text-center py-5 d-none" id="contribHistoryEmpty">
+                            <i class="bi bi-journal-x fs-1 d-block mb-2 text-muted"></i>
+                            <p class="text-muted mb-0">No activity yet. Start by making a contribution above.</p>
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <!-- =================================
+     MY PAYMENTS
+================================== -->
+
+                <div class="tab-pane fade" id="payments" role="tabpanel" aria-labelledby="payments-tab" tabindex="0">
+
+
+                    <!-- Page Header -->
+                    <!-- =================================
+     MY PAYMENTS PAGE HEADER
+================================== -->
+
+                    <div class="page-header">
+
+                        <div>
+
+                            <h2>
+                                My Payments
+                            </h2>
+
+                            <p>
+                                View payments you have received from your AJO group.
+                            </p>
+
+                        </div>
+
+
+                        <div class="payment-page-actions">
+
+                            <!-- Search -->
+
+                            <div class="table-search">
+
+                                <i class="bi bi-search"></i>
+
+                                <input type="search" id="paymentSearch" placeholder="Search payments..."
+                                    autocomplete="off">
+
+                            </div>
+
+
+                            <!-- Schedule Payment -->
+
+                            <a href="../payments/payments.html" class="btn schedule-payment-btn">
+
+                                <i class="bi bi-calendar-plus"></i>
+
+                               View Scheduled Payment
+
+                            </a>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- Payments Table -->
+
+                    <div class="dashboard-card">
+
+                        <div class="table-responsive">
+
+                            <table class="table align-middle" id="paymentTable">
+
+                                <thead>
+
+                                    <tr>
+
+                                        <th>Payment</th>
+
+                                        <th>Reference</th>
+
+                                        <th>Amount</th>
+
+                                        <th>Due Date</th>
+
+                                        <th>Status</th>
+
+                                    </tr>
+
+                                </thead>
+
+                                <tbody id="myPaymentsTableBody">
+                                    <!-- Populated from localStorage by user.js -->
+                                </tbody>
+
+                            </table>
+
+                        </div>
+
+                        <!-- Empty state -->
+                        <div class="text-center py-5 d-none" id="myPaymentsEmpty">
+                            <i class="bi bi-credit-card fs-1 d-block mb-2 text-muted"></i>
+                            <p class="text-muted mb-0">No paid or pending payments yet.</p>
+                        </div>
+
+                    </div>
+
+
+                </div>
+
+
+
+                <!-- =================================
+                     MY SAVINGS
+                ================================== -->
+
+                <div class="tab-pane fade" id="savings" role="tabpanel" aria-labelledby="savings-tab" tabindex="0">
+
+                    <div class="page-header">
+                        <div>
+                            <h2>My Savings</h2>
+                            <p>A summary of your savings goal, contributions, and full activity history.</p>
+                        </div>
+                    </div>
+
+                    <!-- ===== STAT CARDS ===== -->
+                    <div class="row g-3 mb-4">
+
+                        <div class="col-xl-3 col-md-6">
+                            <div class="stat-card">
+                                <div class="stat-icon green">
+                                    <i class="bi bi-arrow-down-circle-fill"></i>
+                                </div>
+                                <div>
+                                    <span>Total Contributed</span>
+                                    <h3 id="savingsTotalContrib">₦0</h3>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-xl-3 col-md-6">
+                            <div class="stat-card">
+                                <div class="stat-icon yellow">
+                                    <i class="bi bi-arrow-up-circle-fill"></i>
+                                </div>
+                                <div>
+                                    <span>Total Withdrawn</span>
+                                    <h3 id="savingsTotalWithdrawn">₦0</h3>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-xl-3 col-md-6">
+                            <div class="stat-card">
+                                <div class="stat-icon blue">
+                                    <i class="bi bi-wallet2"></i>
+                                </div>
+                                <div>
+                                    <span>Current Balance</span>
+                                    <h3 id="savingsNetBalance">₦0</h3>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-xl-3 col-md-6">
+                            <div class="stat-card">
+                                <div class="stat-icon purple">
+                                    <i class="bi bi-bullseye"></i>
+                                </div>
+                                <div>
+                                    <span>Savings Goal</span>
+                                    <h3 id="savingsGoalStat">₦0</h3>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- ===== GOAL PROGRESS ===== -->
+                    <div class="dashboard-card mb-4">
+
+                        <div class="card-heading">
+                            <div>
+                                <h4><i class="bi bi-bullseye me-2 text-primary"></i>Goal Progress</h4>
+                                <p>How close you are to reaching your savings target.</p>
+                            </div>
+                            <span id="savingsGoalPctBadge" class="status active" style="font-size:13px; padding:6px 14px;">0%</span>
+                        </div>
+
+                        <div class="contrib-progress-track mb-2">
+                            <div class="contrib-progress-fill" id="savingsProgressFill"></div>
+                        </div>
+
+                        <div class="d-flex justify-content-between" style="font-size:13px; color:var(--muted);">
+                            <span>Saved: <strong id="savingsProgressSaved" style="color:var(--text);">₦0</strong></span>
+                            <span id="savingsProgressMsg" style="font-style:italic;"></span>
+                            <span>Goal: <strong id="savingsProgressGoal" style="color:var(--text);">₦0</strong></span>
+                        </div>
+
+                        <!-- No goal set notice -->
+                        <div id="savingsNoGoalNotice" class="alert alert-info d-none mt-3 mb-0 py-2" style="font-size:13px;">
+                            <i class="bi bi-info-circle me-2"></i>
+                            No savings goal set yet. Go to <a href="#" onclick="openTab('contributions'); return false;" class="alert-link">My Contributions</a> to set one.
+                        </div>
+
+                    </div>
+
+                    <!-- ===== FULL CONTRIBUTION HISTORY ===== -->
+                    <div class="dashboard-card">
+
+                        <div class="card-heading">
+                            <div>
+                                <h4><i class="bi bi-clock-history me-2 text-primary"></i>Full Savings History</h4>
+                                <p>Every contribution and withdrawal on your account.</p>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table align-middle" id="savingsHistoryTable">
+                                <thead>
+                                    <tr>
+                                        <th>Type</th>
+                                        <th>Amount</th>
+                                        <th>Note</th>
+                                        <th>Date & Time</th>
+                                        <th>Balance After</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="savingsHistoryBody">
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="text-center py-5 d-none" id="savingsHistoryEmpty">
+                            <i class="bi bi-piggy-bank fs-1 d-block mb-2 text-muted"></i>
+                            <p class="text-muted mb-1">No savings activity yet.</p>
+                            <small class="text-muted">Mark a payment as paid in <a href="../payments/payments.html">My Payments</a> to start tracking.</small>
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+
+                <!-- =================================
+                     PAYMENT SCHEDULE
+                ================================== -->
+
+                <div class="tab-pane fade" id="schedule" role="tabpanel" aria-labelledby="schedule-tab" tabindex="0">
+
+
+                    <div class="page-header">
+
+                        <div>
+
+                            <h2>
+                                Payment Schedule
+                            </h2>
+
+                            <p>
+                                Keep track of your upcoming AJO payments.
+                            </p>
+
+                        </div>
+
+                        <a href="#" onclick="openTab('contributions'); return false;" class="btn btn-primary schedule-payment-btn">
+                            <i class="bi bi-cash-stack me-2"></i>
+                            My Contributions
+                        </a>
+
+                    </div>
+
+<div class="dashboard-card">
+
+    <div class="table-responsive">
+
+        <table class="table align-middle">
+
+            <thead>
+
+                <tr>
+
+                    <th>
+                        Payment
+                    </th>
+
+                    <th>
+                        Amount
+                    </th>
+
+                    <th>
+                        Due Date
+                    </th>
+
+                    <th>
+                        Status
+                    </th>
+
+                </tr>
+
+            </thead>
+
+
+            <tbody id="paymentScheduleTableBody">
+
+                <!-- Payments from schedule.html will appear here -->
+
+            </tbody>
+
+
+        </table>
+
+    </div>
+
+</div>
+
+
+                </div>
+
+
+
+
+
+
+            </div>
+
+
+        </main>
+
+
+    </div>
+
+
+
+    <!-- =========================================
+         SIDEBAR OVERLAY
+    ========================================== -->
+
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- =========================================
+         TOAST NOTIFICATION
+    ========================================== -->
+    <div class="position-fixed top-0 end-0 p-3" style="z-index:9999;">
+        <div id="appToast" class="toast align-items-center border-0 shadow" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="d-flex">
+                <div class="toast-body d-flex align-items-center gap-2" id="appToastBody">
+                    <i class="bi" id="appToastIcon"></i>
+                    <span id="appToastMessage"></span>
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================
+         CONFIRM MODAL
+    ========================================== -->
+    <div class="modal fade" id="confirmModal" tabindex="-1" aria-labelledby="confirmModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content">
+                <div class="modal-header border-0 pb-0">
+                    <h6 class="modal-title fw-bold" id="confirmModalLabel">Confirm</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body pt-2 pb-2">
+                    <p class="mb-0" id="confirmModalMessage"></p>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal" id="confirmModalCancel">Cancel</button>
+                    <button type="button" class="btn btn-sm btn-danger" id="confirmModalOk">Confirm</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+
+    <!-- Auth Guard: redirect to login if not signed in -->
+    <script>
+        (function () {
+            if (!localStorage.getItem("user")) {
+                window.location.replace("../login.html");
+            }
+        })();
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js">
+    </script>
+
+
+    <!-- =========================================
+         DASHBOARD JS
+    ========================================== -->
+
+    <script src="./user.js">
+    </script>
+
+
+    <!-- =========================================
+         OPEN BOOTSTRAP TAB FUNCTION
+    ========================================== -->
+
+
+
+</body>
+
+</html>
