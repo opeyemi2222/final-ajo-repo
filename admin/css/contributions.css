@@ -1,0 +1,32 @@
+/* ============================================================
+   ADMIN — CONTRIBUTIONS PAGE  (admin/css/contributions.css)
+   ============================================================ */
+
+/* Type badge colours already inline — nothing extra needed */
+
+/* Receipt modal centre icon */
+.contrib-receipt-icon {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+    margin: 0 auto 12px;
+}
+
+.contrib-receipt-icon.in  { background: #d1fae5; color: #059669; }
+.contrib-receipt-icon.out { background: #fee2e2; color: #dc2626; }
+
+/* Note column truncation */
+.note-cell {
+    max-width: 200px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Dark mode */
+body.dark-mode .contrib-receipt-icon.in  { background: #064e3b; color: #6ee7b7; }
+body.dark-mode .contrib-receipt-icon.out { background: #450a0a; color: #fca5a5; }

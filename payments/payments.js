@@ -1,3 +1,17 @@
+// =========================================
+// USER KEY HELPER
+// Scopes localStorage keys to the logged-in
+// user's email so each user has isolated data.
+// =========================================
+
+function userKey(base) {
+    try {
+        var u = JSON.parse(localStorage.getItem("user")) || {};
+        var email = (u.email || "").toLowerCase().trim();
+        return email ? base + "_" + email : base;
+    } catch (e) { return base; }
+}
+
 document.addEventListener("DOMContentLoaded", function () {
 
 
@@ -40,7 +54,7 @@ document.addEventListener("DOMContentLoaded", function () {
     function getPayments() {
 
         return JSON.parse(
-            localStorage.getItem("scheduledPayments")
+            localStorage.getItem(userKey("scheduledPayments"))
         ) || [];
 
     }
@@ -435,7 +449,7 @@ function viewPayment(paymentId) {
 
     const payments =
         JSON.parse(
-            localStorage.getItem("scheduledPayments")
+            localStorage.getItem(userKey("scheduledPayments"))
         ) || [];
 
 
@@ -592,16 +606,13 @@ function viewPayment(paymentId) {
             ?
             `
 
-            <button
-                type="button"
-                class="btn btn-success w-100"
-                onclick="markPaymentAsPaid('${payment.id}')">
-
-                <i class="bi bi-check-circle-fill"></i>
-
-                Mark as Paid
-
-            </button>
+            <div class="pending-admin-notice">
+                <i class="bi bi-hourglass-split"></i>
+                <div>
+                    <strong>Awaiting Admin Confirmation</strong>
+                    <p>Your payment has been submitted and is being reviewed. The administrator will confirm and mark it as completed.</p>
+                </div>
+            </div>
 
             `
             :
@@ -672,7 +683,7 @@ function markPaymentAsPaid(paymentId) {
     let payments =
         JSON.parse(
             localStorage.getItem(
-                "scheduledPayments"
+                userKey("scheduledPayments")
             )
         ) || [];
 
@@ -714,7 +725,7 @@ function markPaymentAsPaid(paymentId) {
     // =================================
 
     localStorage.setItem(
-        "scheduledPayments",
+        userKey("scheduledPayments"),
         JSON.stringify(
             payments
         )
@@ -732,7 +743,7 @@ function markPaymentAsPaid(paymentId) {
         var paid = payments[paymentIndex];
         var contribData;
         try {
-            contribData = JSON.parse(localStorage.getItem("contribData")) || { goal: 0, history: [] };
+            contribData = JSON.parse(localStorage.getItem(userKey("contribData"))) || { goal: 0, history: [] };
         } catch (e) {
             contribData = { goal: 0, history: [] };
         }
@@ -755,7 +766,7 @@ function markPaymentAsPaid(paymentId) {
             paymentRef:   paid.id          // link back to the source payment
         });
 
-        localStorage.setItem("contribData", JSON.stringify(contribData));
+        localStorage.setItem(userKey("contribData"), JSON.stringify(contribData));
     }());
 
 
@@ -806,7 +817,7 @@ function updatePaymentStatuses() {
     let payments =
         JSON.parse(
             localStorage.getItem(
-                "scheduledPayments"
+                userKey("scheduledPayments")
             )
         ) || [];
 
@@ -919,7 +930,7 @@ function updatePaymentStatuses() {
     if (hasChanges) {
 
         localStorage.setItem(
-            "scheduledPayments",
+            userKey("scheduledPayments"),
             JSON.stringify(
                 payments
             )

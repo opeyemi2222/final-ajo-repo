@@ -1,3 +1,15 @@
+// =========================================
+// USER KEY HELPER
+// =========================================
+
+function userKey(base) {
+    try {
+        var u = JSON.parse(localStorage.getItem("user")) || {};
+        var email = (u.email || "").toLowerCase().trim();
+        return email ? base + "_" + email : base;
+    } catch (e) { return base; }
+}
+
 document.addEventListener("DOMContentLoaded", function () {
 
     // =================================
@@ -257,7 +269,7 @@ document.addEventListener("DOMContentLoaded", function () {
             let scheduledPayments =
                 JSON.parse(
                     localStorage.getItem(
-                        "scheduledPayments"
+                        userKey("scheduledPayments")
                     )
                 ) || [];
 
@@ -276,7 +288,7 @@ document.addEventListener("DOMContentLoaded", function () {
             // =================================
 
             localStorage.setItem(
-                "scheduledPayments",
+                userKey("scheduledPayments"),
                 JSON.stringify(
                     scheduledPayments
                 )

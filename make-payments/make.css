@@ -216,102 +216,250 @@ body {
 
 
 /* =================================
-   PAYMENT METHOD
+   PAYMENT METHOD TILES
 ================================= */
-
-.payment-method-title {
-    margin-bottom: 15px;
-
-    font-size: 16px;
-
-    font-weight: 600;
-}
-
-
-/* Payment method container */
 
 .payment-methods {
     display: grid;
-
     grid-template-columns: repeat(3, 1fr);
-
-    gap: 12px;
+    gap: 14px;
 }
 
-
-/* Individual payment method */
-
-.payment-method {
+/* The outer label acts as the clickable tile */
+.payment-method-tile {
     position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px 14px 14px;
+    background: #fff;
+    border: 2px solid #e1e6ef;
+    border-radius: 14px;
+    cursor: pointer;
+    transition: border-color .2s, box-shadow .2s, background .2s;
+    user-select: none;
 }
 
-.payment-method input {
+/* Hide the real radio */
+.payment-method-tile input[type="radio"] {
     position: absolute;
-
     opacity: 0;
-
     pointer-events: none;
 }
 
-
-/* Payment method label */
-
-.payment-method label {
-    min-height: 120px;
-
-    padding: 18px 10px;
-
+/* Top row: icon + check mark */
+.tile-top {
     display: flex;
-
-    flex-direction: column;
-
     align-items: center;
-
-    justify-content: center;
-
-    gap: 8px;
-
-    text-align: center;
-
-    background: #ffffff;
-
-    border: 2px solid #e5e7eb;
-
-    border-radius: 12px;
-
-    cursor: pointer;
-
-    transition: 0.3s ease;
+    justify-content: space-between;
 }
 
-.payment-method label i {
-    font-size: 28px;
+/* Icon bubble */
+.tile-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+}
 
+.tile-icon.atm      { background: #eaf2ff; color: #0b2d89; }
+.tile-icon.transfer { background: #f0fdf4; color: #16a34a; }
+.tile-icon.pos      { background: #fff7ed; color: #d97706; }
+
+/* Check circle — hidden until selected */
+.tile-check {
+    font-size: 18px;
+    color: #0b2d89;
+    opacity: 0;
+    transition: opacity .2s;
+}
+
+/* Text block */
+.tile-body {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.tile-body strong {
+    font-size: 14px;
+    color: #172033;
+    font-weight: 700;
+}
+
+.tile-body small {
+    font-size: 11.5px;
+    color: #6b7280;
+    line-height: 1.4;
+}
+
+/* Card brand badges on ATM tile */
+.tile-brands {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 2px;
+}
+
+/* Selected state */
+.payment-method-tile:has(input:checked) {
+    border-color: #0b2d89;
+    background: #f0f5ff;
+    box-shadow: 0 0 0 3px rgba(11,45,137,.1);
+}
+
+.payment-method-tile:has(input:checked) .tile-check {
+    opacity: 1;
+}
+
+/* Hover (not selected) */
+.payment-method-tile:not(:has(input:checked)):hover {
+    border-color: #a0b4e8;
+    box-shadow: 0 2px 10px rgba(11,45,137,.07);
+}
+
+
+/* =================================
+   CARD BRAND BADGES (small — on tile)
+================================= */
+
+.card-brand {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 22px;
+    border-radius: 5px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .04em;
+}
+
+.card-brand.visa {
+    background: #1a1f71;
+    color: #fff;
+    padding: 0 7px;
+    font-style: italic;
+}
+
+.card-brand.mastercard {
+    display: inline-flex;
+    align-items: center;
+    gap: 0;
+    padding: 0 4px;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+}
+
+/* Mastercard overlapping circles */
+.mc-circle {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+.mc-red    { background: #eb001b; margin-right: -5px; z-index: 1; position: relative; }
+.mc-orange { background: #f79e1b; z-index: 0; position: relative; }
+
+
+/* =================================
+   ATM CARD DETAILS PANEL
+================================= */
+
+.atm-details {
+    margin-top: -6px;
+    margin-bottom: 22px;
+    border: 1.5px solid #c7d7f5;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #f7faff;
+}
+
+.atm-details-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    background: #eaf2ff;
+    border-bottom: 1px solid #c7d7f5;
+    font-size: 13px;
     color: #0b2d89;
 }
 
-.payment-method label span {
-    font-size: 14px;
+.atm-details-header i { font-size: 15px; }
 
-    font-weight: 600;
+.atm-details-body {
+    padding: 16px;
 }
 
-
-/* Selected method */
-
-.payment-method input:checked + label {
-    border-color: #0b2d89;
-
-    background: #eef2ff;
-
-    box-shadow: 0 0 0 3px rgba(11, 45, 137, 0.08);
+/* Card type selector */
+.card-type-group {
+    display: flex;
+    gap: 12px;
 }
 
+.card-type-option {
+    position: relative;
+    cursor: pointer;
+}
 
-/* Hover */
+.card-type-option input[type="radio"] {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
 
-.payment-method label:hover {
+/* Large brand badge */
+.card-brand-lg {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 44px;
+    border-radius: 10px;
+    border: 2px solid #e1e6ef;
+    cursor: pointer;
+    transition: border-color .2s, box-shadow .2s;
+    padding: 0 16px;
+    background: #fff;
+}
+
+.card-brand-lg.visa {
+    font-size: 16px;
+    font-weight: 900;
+    font-style: italic;
+    color: #fff;
+    background: #1a1f71;
+    letter-spacing: .02em;
+}
+
+/* Mastercard large */
+.card-brand-lg.mastercard-lg {
+    gap: 6px;
+    padding: 0 12px;
+}
+
+.mc-label {
+    font-size: 10px;
+    font-weight: 700;
+    color: #4a4a4a;
+    letter-spacing: .03em;
+    text-transform: lowercase;
+}
+
+.mc-circle { width: 20px; height: 20px; }
+.mc-red    { margin-right: -8px; }
+
+/* Selected card type */
+.card-type-option:has(input:checked) .card-brand-lg {
     border-color: #0b2d89;
+    box-shadow: 0 0 0 3px rgba(11,45,137,.12);
+}
+
+.card-type-option:not(:has(input:checked)):hover .card-brand-lg {
+    border-color: #a0b4e8;
 }
 
 
@@ -626,18 +774,26 @@ body {
         grid-template-columns: 1fr;
     }
 
-    .payment-method label {
-        min-height: 80px;
-
+    .payment-method-tile {
         flex-direction: row;
-
-        justify-content: flex-start;
-
-        padding: 15px;
+        align-items: center;
+        gap: 14px;
+        padding: 14px;
     }
 
-    .payment-method label i {
-        font-size: 24px;
+    .tile-top {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+        flex-shrink: 0;
+    }
+
+    .tile-check {
+        display: none;
+    }
+
+    .payment-method-tile:has(input:checked) {
+        border-color: #0b2d89;
     }
 
 }
@@ -675,3 +831,415 @@ body {
     }
 
 }
+
+
+/* =================================
+   TRANSFER INFO PANEL
+================================= */
+
+.transfer-info {
+    margin-bottom: 22px;
+    border: 1.5px solid #bbf7d0;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #f0fdf4;
+}
+
+.info-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    background: #dcfce7;
+    border-bottom: 1px solid #bbf7d0;
+    font-size: 13px;
+    color: #16a34a;
+    font-weight: 600;
+}
+
+.info-header i { font-size: 15px; }
+
+.transfer-info .bank-details {
+    padding: 4px 16px;
+    background: #fff;
+}
+
+.transfer-info .bank-details > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    padding: 12px 0;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 14px;
+}
+
+.transfer-info .bank-details > div:last-child {
+    border-bottom: none;
+}
+
+.transfer-info .bank-details > div span {
+    color: #64748b;
+}
+
+.transfer-info .bank-details > div strong {
+    text-align: right;
+    color: #172033;
+}
+
+/* POS info note */
+.pos-info {
+    margin-bottom: 22px;
+    padding: 14px 16px;
+    border: 1.5px solid #fed7aa;
+    border-radius: 12px;
+    background: #fff7ed;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 13px;
+    color: #92400e;
+}
+
+.pos-info i { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+
+
+/* =================================
+   SUMMARY CARD
+================================= */
+
+.summary-card {
+    padding: 24px;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    box-shadow: 0 4px 16px rgba(0,0,0,.05);
+    margin-bottom: 16px;
+}
+
+.summary-card .summary-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-bottom: 16px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.summary-card .summary-header i {
+    color: #0b2d89;
+    font-size: 20px;
+}
+
+.summary-card .summary-header h4 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.summary-card .summary-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 13px 0;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 14px;
+}
+
+.summary-card .summary-item:last-of-type {
+    border-bottom: none;
+}
+
+.summary-card .summary-item span {
+    color: #64748b;
+}
+
+.summary-card .summary-item strong {
+    text-align: right;
+    color: #172033;
+    font-weight: 600;
+}
+
+.summary-status {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 13px 0 0;
+    font-size: 14px;
+}
+
+.summary-status span:first-child {
+    color: #64748b;
+}
+
+/* Status badges */
+.status {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.status.pending    { background: #fff7ed; color: #c2410c; }
+.status.completed  { background: #f0fdf4; color: #16a34a; }
+.status.upcoming   { background: #eff6ff; color: #2563eb; }
+
+
+/* =================================
+   NOTICE CARD
+================================= */
+
+.notice-card {
+    padding: 16px;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 12px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    font-size: 13px;
+    color: #1e40af;
+}
+
+.notice-card > i {
+    font-size: 18px;
+    flex-shrink: 0;
+    margin-top: 1px;
+}
+
+.notice-card strong {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 14px;
+}
+
+.notice-card p {
+    margin: 0;
+    color: #3b82f6;
+    line-height: 1.5;
+}
+
+
+/* =================================
+   CONFIRMATION CHECKBOX
+================================= */
+
+.confirmation-check {
+    margin: 20px 0 4px;
+    padding: 14px 16px;
+    background: #f8faff;
+    border: 1px solid #e1e6ef;
+    border-radius: 10px;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.confirmation-check .form-check-input {
+    width: 18px;
+    height: 18px;
+    margin-top: 1px;
+    flex-shrink: 0;
+    cursor: pointer;
+}
+
+.confirmation-check .form-check-input:checked {
+    background-color: #0b2d89;
+    border-color: #0b2d89;
+}
+
+.confirmation-check .form-check-label {
+    font-size: 13px;
+    color: #374151;
+    line-height: 1.5;
+    cursor: pointer;
+}
+
+
+/* =================================
+   ATM CARD DETAILS — FULL FORM
+================================= */
+
+.atm-details-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    background: #eaf2ff;
+    border-bottom: 1px solid #c7d7f5;
+    font-size: 13px;
+    color: #0b2d89;
+}
+
+.atm-details-header i { font-size: 15px; }
+
+.atm-details-secure {
+    margin-left: auto;
+    font-size: 11px;
+    color: #16a34a;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+/* ---- Live card preview ---- */
+
+.card-preview {
+    margin: 0;
+    padding: 20px 22px 18px;
+    background: linear-gradient(135deg, #0b2d89 0%, #1a4fc4 60%, #2563eb 100%);
+    color: #fff;
+    min-height: 160px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    font-family: 'Courier New', monospace;
+    position: relative;
+    overflow: hidden;
+}
+
+/* Decorative circles */
+.card-preview::before,
+.card-preview::after {
+    content: '';
+    position: absolute;
+    border-radius: 50%;
+    opacity: .08;
+}
+.card-preview::before {
+    width: 200px; height: 200px;
+    top: -60px; right: -40px;
+    background: #fff;
+}
+.card-preview::after {
+    width: 140px; height: 140px;
+    bottom: -50px; left: -30px;
+    background: #fff;
+}
+
+.card-preview-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.card-chip-icon {
+    font-size: 22px;
+    opacity: .85;
+    transform: rotate(90deg);
+}
+
+.card-preview-brand {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    opacity: .9;
+    font-family: Arial, sans-serif;
+}
+
+.card-preview-number {
+    font-size: 19px;
+    letter-spacing: .18em;
+    text-align: center;
+    padding: 10px 0 6px;
+    font-weight: 600;
+    position: relative;
+    z-index: 1;
+}
+
+.card-preview-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    position: relative;
+    z-index: 1;
+}
+
+.card-preview-label {
+    font-size: 9px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    opacity: .6;
+    margin-bottom: 2px;
+    font-family: Arial, sans-serif;
+}
+
+.card-preview-value {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    font-family: Arial, sans-serif;
+}
+
+/* ---- Form body ---- */
+
+.atm-details-body {
+    padding: 18px 16px 16px;
+}
+
+.atm-label {
+    font-size: 13px;
+    color: #374151;
+    margin-bottom: 6px;
+}
+
+/* Input wrapper with leading icon */
+.card-input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.card-input-icon {
+    position: absolute;
+    left: 12px;
+    color: #9ca3af;
+    font-size: 15px;
+    pointer-events: none;
+    z-index: 2;
+}
+
+.card-input {
+    padding-left: 36px !important;
+    border-radius: 9px !important;
+    border: 1.5px solid #e1e6ef !important;
+    font-size: 14px !important;
+    transition: border-color .2s, box-shadow .2s !important;
+}
+
+.card-input:focus {
+    border-color: #0b2d89 !important;
+    box-shadow: 0 0 0 3px rgba(11,45,137,.1) !important;
+}
+
+/* Inline brand shown inside card number field */
+.card-inline-brand {
+    position: absolute;
+    right: 12px;
+    font-size: 11px;
+    font-weight: 800;
+    color: #1a1f71;
+    pointer-events: none;
+    letter-spacing: .04em;
+}
+
+/* CVV show/hide toggle */
+.cvv-toggle {
+    position: absolute;
+    right: 10px;
+    background: none;
+    border: none;
+    color: #9ca3af;
+    font-size: 15px;
+    cursor: pointer;
+    padding: 0;
+    line-height: 1;
+    transition: color .15s;
+}
+
+.cvv-toggle:hover { color: #0b2d89; }

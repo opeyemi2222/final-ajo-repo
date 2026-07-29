@@ -11,7 +11,10 @@
     <title>AJO Savings — Make Payment</title>
 
     <!-- Auth Guard -->
-    <script>(function(){if(!localStorage.getItem("user"))window.location.replace("../login.html");})()</script>
+    <script>(function(){
+        if(!localStorage.getItem("user"))window.location.replace("../login.html");
+        try{var u=JSON.parse(localStorage.getItem("user"))||{};var e=(u.email||"").toLowerCase().trim();var k=e?"darkMode_"+e:"darkMode";if(localStorage.getItem(k)==="true")document.body.classList.add("dark");}catch(e){}
+    })()</script>
 
     <!-- Bootstrap CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -20,6 +23,9 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
 
     <link rel="stylesheet" href="../make-payments/make.css">
+
+    <!-- Dark mode -->
+    <link rel="stylesheet" href="../dark.css">
 
 </head>
 
@@ -186,113 +192,237 @@
                             <div class="payment-methods">
 
 
-                                <!-- CASH -->
+                                <!-- ATM CARD -->
 
-                                <label class="payment-method">
+                                <label class="payment-method-tile" id="tile-atm">
 
                                     <input
                                         type="radio"
                                         name="paymentMethod"
-                                        value="Cash"
+                                        value="ATM Card"
+                                        id="method-atm"
                                         required
                                     >
 
-                                    <div class="method-content">
+                                    <div class="tile-top">
+                                        <span class="tile-icon atm">
+                                            <i class="bi bi-credit-card-2-front-fill"></i>
+                                        </span>
+                                        <span class="tile-check"><i class="bi bi-check-circle-fill"></i></span>
+                                    </div>
 
-                                        <div class="method-icon cash">
+                                    <div class="tile-body">
+                                        <strong>ATM Card</strong>
+                                        <small>Pay with your debit card.</small>
+                                    </div>
 
-                                            <i class="bi bi-cash-stack"></i>
-
-                                        </div>
-
-                                        <div>
-
-                                            <strong>
-                                                Cash
-                                            </strong>
-
-                                            <small>
-                                                Pay directly to the AJO administrator.
-                                            </small>
-
-                                        </div>
-
+                                    <!-- Accepted cards -->
+                                    <div class="tile-brands">
+                                        <span class="card-brand visa">VISA</span>
+                                        <span class="card-brand mastercard">
+                                            <span class="mc-circle mc-red"></span>
+                                            <span class="mc-circle mc-orange"></span>
+                                        </span>
                                     </div>
 
                                 </label>
 
 
+                                <!-- BANK TRANSFER -->
 
-                                <!-- TRANSFER -->
-
-                                <label class="payment-method">
+                                <label class="payment-method-tile" id="tile-transfer">
 
                                     <input
                                         type="radio"
                                         name="paymentMethod"
                                         value="Bank Transfer"
+                                        id="method-transfer"
                                     >
 
-                                    <div class="method-content">
+                                    <div class="tile-top">
+                                        <span class="tile-icon transfer">
+                                            <i class="bi bi-bank2"></i>
+                                        </span>
+                                        <span class="tile-check"><i class="bi bi-check-circle-fill"></i></span>
+                                    </div>
 
-                                        <div class="method-icon transfer">
-
-                                            <i class="bi bi-bank"></i>
-
-                                        </div>
-
-                                        <div>
-
-                                            <strong>
-                                                Bank Transfer
-                                            </strong>
-
-                                            <small>
-                                                Transfer the payment to the AJO bank account.
-                                            </small>
-
-                                        </div>
-
+                                    <div class="tile-body">
+                                        <strong>Bank Transfer</strong>
+                                        <small>Transfer to the AJO account.</small>
                                     </div>
 
                                 </label>
 
 
-
                                 <!-- POS -->
 
-                                <label class="payment-method">
+                                <label class="payment-method-tile" id="tile-pos">
 
                                     <input
                                         type="radio"
                                         name="paymentMethod"
                                         value="POS"
+                                        id="method-pos"
                                     >
 
-                                    <div class="method-content">
+                                    <div class="tile-top">
+                                        <span class="tile-icon pos">
+                                            <i class="bi bi-terminal-fill"></i>
+                                        </span>
+                                        <span class="tile-check"><i class="bi bi-check-circle-fill"></i></span>
+                                    </div>
 
-                                        <div class="method-icon pos">
-
-                                            <i class="bi bi-credit-card"></i>
-
-                                        </div>
-
-                                        <div>
-
-                                            <strong>
-                                                POS
-                                            </strong>
-
-                                            <small>
-                                                Make payment using a POS terminal.
-                                            </small>
-
-                                        </div>
-
+                                    <div class="tile-body">
+                                        <strong>POS</strong>
+                                        <small>Pay via a POS terminal.</small>
                                     </div>
 
                                 </label>
 
+
+                            </div>
+
+                        </div>
+
+
+                        <!-- ATM Card Details (shown only when ATM Card is selected) -->
+
+                        <div class="atm-details d-none" id="atmDetails">
+
+                            <div class="atm-details-header">
+                                <i class="bi bi-shield-lock-fill"></i>
+                                <strong>Card Details</strong>
+                                <span class="atm-details-secure">
+                                    <i class="bi bi-lock-fill"></i> Secure entry
+                                </span>
+                            </div>
+
+                            <!-- Live card preview -->
+                            <div class="card-preview" id="cardPreview">
+                                <div class="card-preview-top">
+                                    <i class="bi bi-wifi card-chip-icon"></i>
+                                    <span class="card-preview-brand" id="previewBrand"></span>
+                                </div>
+                                <div class="card-preview-number" id="previewNumber">
+                                    •••• •••• •••• ••••
+                                </div>
+                                <div class="card-preview-bottom">
+                                    <div>
+                                        <div class="card-preview-label">Card Holder</div>
+                                        <div class="card-preview-value" id="previewName">YOUR NAME</div>
+                                    </div>
+                                    <div>
+                                        <div class="card-preview-label">Expires</div>
+                                        <div class="card-preview-value" id="previewExpiry">MM/YY</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="atm-details-body">
+
+                                <!-- Card Type (auto-detected but also manually selectable) -->
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold atm-label">
+                                        Card Type <span class="text-danger">*</span>
+                                    </label>
+                                    <div class="card-type-group">
+                                        <label class="card-type-option" id="ct-visa">
+                                            <input type="radio" name="cardType" value="Visa" id="cardTypeVisa">
+                                            <span class="card-brand-lg visa">VISA</span>
+                                        </label>
+                                        <label class="card-type-option" id="ct-mc">
+                                            <input type="radio" name="cardType" value="Mastercard" id="cardTypeMc">
+                                            <span class="card-brand-lg mastercard-lg">
+                                                <span class="mc-circle mc-red"></span>
+                                                <span class="mc-circle mc-orange"></span>
+                                                <span class="mc-label">mastercard</span>
+                                            </span>
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <!-- Card Number -->
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold atm-label" for="cardNumber">
+                                        Card Number <span class="text-danger">*</span>
+                                    </label>
+                                    <div class="card-input-wrap">
+                                        <i class="bi bi-credit-card card-input-icon"></i>
+                                        <input
+                                            type="text"
+                                            class="form-control card-input"
+                                            id="cardNumber"
+                                            placeholder="0000 0000 0000 0000"
+                                            maxlength="19"
+                                            inputmode="numeric"
+                                            autocomplete="cc-number"
+                                        >
+                                        <span class="card-inline-brand" id="cardInlineBrand"></span>
+                                    </div>
+                                </div>
+
+                                <!-- Cardholder Name -->
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold atm-label" for="cardName">
+                                        Cardholder Name <span class="text-danger">*</span>
+                                    </label>
+                                    <div class="card-input-wrap">
+                                        <i class="bi bi-person card-input-icon"></i>
+                                        <input
+                                            type="text"
+                                            class="form-control card-input"
+                                            id="cardName"
+                                            placeholder="Name on card"
+                                            maxlength="26"
+                                            autocomplete="cc-name"
+                                        >
+                                    </div>
+                                </div>
+
+                                <!-- Expiry + CVV row -->
+                                <div class="row g-3 mb-0">
+
+                                    <div class="col-6">
+                                        <label class="form-label fw-semibold atm-label" for="cardExpiry">
+                                            Expiry Date <span class="text-danger">*</span>
+                                        </label>
+                                        <div class="card-input-wrap">
+                                            <i class="bi bi-calendar3 card-input-icon"></i>
+                                            <input
+                                                type="text"
+                                                class="form-control card-input"
+                                                id="cardExpiry"
+                                                placeholder="MM / YY"
+                                                maxlength="7"
+                                                inputmode="numeric"
+                                                autocomplete="cc-exp"
+                                            >
+                                        </div>
+                                    </div>
+
+                                    <div class="col-6">
+                                        <label class="form-label fw-semibold atm-label" for="cardCvv">
+                                            CVV <span class="text-danger">*</span>
+                                        </label>
+                                        <div class="card-input-wrap">
+                                            <i class="bi bi-lock card-input-icon"></i>
+                                            <input
+                                                type="password"
+                                                class="form-control card-input"
+                                                id="cardCvv"
+                                                placeholder="•••"
+                                                maxlength="4"
+                                                inputmode="numeric"
+                                                autocomplete="cc-csc"
+                                            >
+                                            <button type="button" class="cvv-toggle" id="cvvToggle" aria-label="Show CVV">
+                                                <i class="bi bi-eye" id="cvvToggleIcon"></i>
+                                            </button>
+                                        </div>
+                                        <div class="form-text" style="font-size:11px;">3 digits on the back of your card.</div>
+                                    </div>
+
+                                </div>
 
                             </div>
 
@@ -538,10 +668,9 @@
 
 
 
-    <script src="../make-payments/make.js"></script>
-
-    <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script src="../make-payments/make.js"></script>
 
     <!-- =========================================
          TOAST NOTIFICATION

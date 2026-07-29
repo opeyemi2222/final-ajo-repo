@@ -413,6 +413,12 @@ body {
 
     .schedule-header {
         padding: 0 20px;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 1000;
+        box-shadow: 0 2px 8px rgba(0,0,0,.06);
     }
 
     .schedule-logo {
@@ -420,7 +426,7 @@ body {
     }
 
     .schedule-main {
-        padding: 30px 15px;
+        padding: 100px 15px 30px;
     }
 
     .schedule-heading h1 {

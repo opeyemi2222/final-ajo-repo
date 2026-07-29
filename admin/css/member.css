@@ -1,0 +1,54 @@
+/* ============================================================
+   ADMIN — MEMBER PAGE  (admin/css/member.css)
+   ============================================================ */
+
+/* Avatar initials placeholder */
+.member-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #dbeafe;
+    color: #2563eb;
+    font-size: 13px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    text-transform: uppercase;
+}
+
+/* Action buttons in table */
+.table .btn-sm {
+    padding: 5px 9px;
+    font-size: 12px;
+    border-radius: 7px;
+}
+
+/* Member view modal row */
+.member-view-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 9px 0;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 13px;
+}
+
+.member-view-row:last-child { border-bottom: none; }
+.member-view-row span       { color: #64748b; }
+.member-view-row strong     { text-align: right; }
+
+/* Dark mode */
+body.dark-mode .member-avatar {
+    background: #1e3a5f;
+    color: #93c5fd;
+}
+
+body.dark-mode .member-view-row {
+    border-color: #334155;
+    color: #e2e8f0;
+}
+
+body.dark-mode .member-view-row span { color: #94a3b8; }

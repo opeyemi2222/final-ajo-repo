@@ -10,7 +10,10 @@
     <title>AJO Savings — Settings</title>
 
     <!-- Auth Guard -->
-    <script>(function(){if(!localStorage.getItem("user"))window.location.replace("../login.html");})()</script>
+    <script>(function(){
+        if(!localStorage.getItem("user"))window.location.replace("../login.html");
+        try{var u=JSON.parse(localStorage.getItem("user"))||{};var e=(u.email||"").toLowerCase().trim();var k=e?"darkMode_"+e:"darkMode";if(localStorage.getItem(k)==="true")document.body.classList.add("dark");}catch(e){}
+    })()</script>
 
     <!-- Bootstrap CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -20,6 +23,9 @@
 
     <!-- Custom CSS -->
     <link rel="stylesheet" href="./settings.css">
+
+    <!-- Dark mode (applied via body.dark class) -->
+    <link rel="stylesheet" href="../dark.css">
 
 </head>
 
@@ -65,15 +71,28 @@
             <div class="nav flex-column nav-pills settings-menu" id="settingsTabs" role="tablist">
 
 
-                <!-- Group Information -->
+                <!-- Account Information -->
 
                 <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#group-info" type="button"
                     role="tab">
 
-                    <i class="bi bi-person-vcard"></i>
+                    <i class="bi bi-person-badge"></i>
 
                     <span>
-                        Group Information
+                        Account Information
+                    </span>
+
+                </button>
+
+
+                <!-- Appearance -->
+
+                <button class="nav-link" data-bs-toggle="pill" data-bs-target="#appearance" type="button" role="tab">
+
+                    <i class="bi bi-circle-half"></i>
+
+                    <span>
+                        Appearance
                     </span>
 
                 </button>
@@ -106,14 +125,14 @@
                 </button>
 
 
-                <!-- Backup Data -->
+                <!-- Export History -->
 
                 <button class="nav-link" data-bs-toggle="pill" data-bs-target="#backup" type="button" role="tab">
 
-                    <i class="bi bi-database-fill"></i>
+                    <i class="bi bi-file-earmark-arrow-down"></i>
 
                     <span>
-                        Backup Data
+                        Export History
                     </span>
 
                 </button>
@@ -179,17 +198,17 @@
                     <div class="content-header">
 
                         <div class="content-icon">
-                            <i class="bi bi-person-vcard"></i>
+                            <i class="bi bi-person-badge"></i>
                         </div>
 
                         <div>
 
                             <h2>
-                                Group Information
+                                Account Information
                             </h2>
 
                             <p>
-                                Manage your savings group information.
+                                Your account details at a glance.
                             </p>
 
                         </div>
@@ -202,10 +221,11 @@
                         <div class="mb-3">
 
                             <label class="form-label">
-                                Group Name
+                                Full Name
                             </label>
 
-                            <input type="text" class="form-control" value="AJO Savings">
+                            <input type="text" class="form-control" id="settingsName" readonly
+                                style="background:#f5f7fb; cursor:default;">
 
                         </div>
 
@@ -213,21 +233,112 @@
                         <div class="mb-3">
 
                             <label class="form-label">
-                                Group Description
+                                Email Address
                             </label>
 
-                            <textarea class="form-control" rows="4">Our community savings group.</textarea>
+                            <input type="email" class="form-control" id="settingsEmail" readonly
+                                style="background:#f5f7fb; cursor:default;">
 
                         </div>
 
 
-                        <button class="btn settings-primary-btn">
+                        <div class="mb-3">
 
-                            <i class="bi bi-check-circle me-2"></i>
+                            <label class="form-label">
+                                Member ID
+                            </label>
 
-                            Save Changes
+                            <input type="text" class="form-control" id="settingsMemberId" readonly
+                                style="background:#f5f7fb; cursor:default;">
 
-                        </button>
+                        </div>
+
+
+                        <div class="mb-3">
+
+                            <label class="form-label">
+                                Date Joined
+                            </label>
+
+                            <input type="text" class="form-control" id="settingsMemberSince" readonly
+                                style="background:#f5f7fb; cursor:default;">
+
+                        </div>
+
+                        <p class="text-muted" style="font-size:13px;">
+                            <i class="bi bi-info-circle me-1"></i>
+                            To update your name or contact details, visit
+                            <a href="../profile/profile.html" style="color:var(--primary);">My Profile</a>.
+                        </p>
+
+                    </div>
+
+                </div>
+
+
+
+                <!-- =================================
+                 APPEARANCE
+            ================================== -->
+
+                <div class="tab-pane fade" id="appearance" role="tabpanel">
+
+                    <div class="content-header">
+                        <div class="content-icon">
+                            <i class="bi bi-circle-half"></i>
+                        </div>
+                        <div>
+                            <h2>Appearance</h2>
+                            <p>Customise how AJO Savings looks for you.</p>
+                        </div>
+                    </div>
+
+                    <!-- Save feedback -->
+                    <div class="alert d-none mb-4" id="appearanceAlert" role="alert"></div>
+
+                    <div class="notif-section-label">Theme</div>
+
+                    <!-- Dark mode toggle -->
+                    <div class="setting-row">
+                        <div>
+                            <h5>
+                                <i class="bi bi-moon-stars-fill me-2" style="color:#6366f1;"></i>
+                                Dark Mode
+                            </h5>
+                            <p>Switch between light and dark themes across all pages.</p>
+                        </div>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input notif-toggle" type="checkbox"
+                                id="darkModeToggle" role="switch">
+                        </div>
+                    </div>
+
+                    <!-- Theme preview cards -->
+                    <div class="theme-preview-wrap">
+
+                        <div class="theme-preview-card" id="previewLight">
+                            <div class="theme-preview-sidebar"></div>
+                            <div class="theme-preview-body">
+                                <div class="theme-preview-bar"></div>
+                                <div class="theme-preview-bar short"></div>
+                            </div>
+                            <span class="theme-preview-label">Light</span>
+                            <span class="theme-preview-check" id="lightCheck">
+                                <i class="bi bi-check-circle-fill"></i>
+                            </span>
+                        </div>
+
+                        <div class="theme-preview-card" id="previewDark">
+                            <div class="theme-preview-sidebar dark"></div>
+                            <div class="theme-preview-body dark">
+                                <div class="theme-preview-bar dark"></div>
+                                <div class="theme-preview-bar short dark"></div>
+                            </div>
+                            <span class="theme-preview-label">Dark</span>
+                            <span class="theme-preview-check d-none" id="darkCheck">
+                                <i class="bi bi-check-circle-fill"></i>
+                            </span>
+                        </div>
 
                     </div>
 
@@ -242,102 +353,86 @@
                 <div class="tab-pane fade" id="notifications" role="tabpanel">
 
                     <div class="content-header">
-
                         <div class="content-icon">
-
                             <i class="bi bi-bell-fill"></i>
-
                         </div>
-
                         <div>
-
-                            <h2>
-                                Notifications
-                            </h2>
-
-                            <p>
-                                Manage how you receive notifications.
-                            </p>
-
+                            <h2>Notifications</h2>
+                            <p>Control which in-app alerts you receive.</p>
                         </div>
-
                     </div>
 
+                    <!-- Save feedback -->
+                    <div class="alert d-none mb-4" id="notifAlert" role="alert"></div>
 
-                    <div class="notification-settings">
+                    <!-- ── Reminder Timing ── -->
+                    <div class="notif-section-label">Reminder Timing</div>
 
-
-                        <div class="setting-row">
-
-                            <div>
-
-                                <h5>
-                                    Email Notifications
-                                </h5>
-
-                                <p>
-                                    Receive updates and savings reminders by email.
-                                </p>
-
-                            </div>
-
-                            <div class="form-check form-switch">
-
-                                <input class="form-check-input" type="checkbox" checked>
-
-                            </div>
-
+                    <div class="setting-row">
+                        <div>
+                            <h5>Remind me before payment is due</h5>
+                            <p>How many days in advance to show a payment reminder.</p>
                         </div>
+                        <select class="form-select notif-select" id="notifDaysBefore">
+                            <option value="1">1 day before</option>
+                            <option value="3">3 days before</option>
+                            <option value="7" selected>7 days before</option>
+                            <option value="14">14 days before</option>
+                            <option value="20">20 days before</option>
+                        </select>
+                    </div>
 
+                    <!-- ── Alert Types ── -->
+                    <div class="notif-section-label mt-4">Alert Types</div>
 
-
-                        <div class="setting-row">
-
-                            <div>
-
-                                <h5>
-                                    Contribution Reminders
-                                </h5>
-
-                                <p>
-                                    Get reminders when your contribution is due.
-                                </p>
-
-                            </div>
-
-                            <div class="form-check form-switch">
-
-                                <input class="form-check-input" type="checkbox" checked>
-
-                            </div>
-
+                    <div class="setting-row">
+                        <div>
+                            <h5><i class="bi bi-calendar-event me-2 text-primary"></i>Payment Due Reminders</h5>
+                            <p>Show an alert when an upcoming payment is approaching its due date.</p>
                         </div>
-
-
-
-                        <div class="setting-row">
-
-                            <div>
-
-                                <h5>
-                                    Payment Notifications
-                                </h5>
-
-                                <p>
-                                    Receive alerts when payments are recorded.
-                                </p>
-
-                            </div>
-
-                            <div class="form-check form-switch">
-
-                                <input class="form-check-input" type="checkbox">
-
-                            </div>
-
+                        <div class="form-check form-switch">
+                            <input class="form-check-input notif-toggle" type="checkbox"
+                                id="notifPaymentDue" role="switch" checked>
                         </div>
+                    </div>
 
+                    <div class="setting-row">
+                        <div>
+                            <h5><i class="bi bi-cash-stack me-2 text-success"></i>Contribution Reminders</h5>
+                            <p>Remind you to log a contribution when a payment is marked as paid.</p>
+                        </div>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input notif-toggle" type="checkbox"
+                                id="notifContribution" role="switch" checked>
+                        </div>
+                    </div>
 
+                    <div class="setting-row">
+                        <div>
+                            <h5><i class="bi bi-check-circle me-2 text-warning"></i>Payment Recorded</h5>
+                            <p>Show a confirmation alert when a payment is successfully recorded.</p>
+                        </div>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input notif-toggle" type="checkbox"
+                                id="notifPaymentRecorded" role="switch" checked>
+                        </div>
+                    </div>
+
+                    <div class="setting-row" style="border-bottom:none;">
+                        <div>
+                            <h5><i class="bi bi-bullseye me-2 text-danger"></i>Goal Reached</h5>
+                            <p>Celebrate when you hit your savings goal with a banner alert.</p>
+                        </div>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input notif-toggle" type="checkbox"
+                                id="notifGoalReached" role="switch" checked>
+                        </div>
+                    </div>
+
+                    <div class="mt-4">
+                        <button class="btn settings-primary-btn" id="saveNotifBtn">
+                            <i class="bi bi-check-circle me-2"></i>Save Preferences
+                        </button>
                     </div>
 
                 </div>
@@ -462,18 +557,18 @@
 
                         <div class="content-icon">
 
-                            <i class="bi bi-database-fill"></i>
+                            <i class="bi bi-file-earmark-arrow-down"></i>
 
                         </div>
 
                         <div>
 
                             <h2>
-                                Backup Data
+                                Export History
                             </h2>
 
                             <p>
-                                Download a copy of your savings data.
+                                Download your contribution activity as a CSV file.
                             </p>
 
                         </div>
@@ -483,22 +578,23 @@
 
                     <div class="backup-box">
 
-                        <i class="bi bi-cloud-arrow-down"></i>
+                        <i class="bi bi-file-earmark-spreadsheet"></i>
 
                         <h4>
-                            Backup Your Data
+                            Export Contribution History
                         </h4>
 
                         <p>
-                            Download your members, contributions,
-                            payments and savings records.
+                            Downloads every contribution and withdrawal
+                            from your activity history as a CSV file
+                            you can open in Excel or Google Sheets.
                         </p>
 
-                        <button class="btn settings-primary-btn">
+                        <button class="btn settings-primary-btn" id="exportHistoryBtn">
 
                             <i class="bi bi-download me-2"></i>
 
-                            Download Backup
+                            Download CSV
 
                         </button>
 

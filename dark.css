@@ -1,0 +1,657 @@
+/* =========================================
+   AJO SAVINGS — DARK MODE
+   Applied when <body class="dark"> is set.
+   Covers: dashboard, settings, profile,
+           payments, make-payments.
+========================================= */
+
+/* ---- Dark colour tokens ---- */
+body.dark {
+    --bg:           #0f1117;
+    --surface:      #1a1d27;
+    --surface-2:    #22263a;
+    --border:       #2e3347;
+    --text:         #e2e8f0;
+    --text-sub:     #94a3b8;
+    --muted:        #64748b;
+    --primary:      #4f7ef8;
+    --primary-light:#1e2d55;
+    --white:        #1a1d27;
+    --secondary:    #ffb700;
+
+    background: var(--bg) !important;
+    color:      var(--text) !important;
+}
+
+/* =========================================
+   GLOBAL ELEMENTS
+========================================= */
+
+body.dark a { color: var(--primary); }
+
+body.dark h1,
+body.dark h2,
+body.dark h3,
+body.dark h4,
+body.dark h5,
+body.dark h6,
+body.dark strong,
+body.dark b {
+    color: var(--text);
+}
+
+body.dark p,
+body.dark span,
+body.dark small,
+body.dark label,
+body.dark li {
+    color: var(--text-sub);
+}
+
+body.dark hr { border-color: var(--border); }
+
+/* =========================================
+   BOOTSTRAP OVERRIDES
+========================================= */
+
+body.dark .form-control,
+body.dark .form-select,
+body.dark textarea {
+    background: var(--surface-2) !important;
+    border-color: var(--border) !important;
+    color: var(--text) !important;
+}
+
+body.dark .form-control:focus,
+body.dark .form-select:focus {
+    border-color: var(--primary) !important;
+    box-shadow: 0 0 0 3px rgba(79,126,248,.18) !important;
+    background: var(--surface-2) !important;
+}
+
+body.dark .form-control[readonly] {
+    background: var(--surface) !important;
+    color: var(--text-sub) !important;
+}
+
+body.dark .form-control::placeholder,
+body.dark textarea::placeholder {
+    color: var(--muted) !important;
+}
+
+body.dark .form-label { color: var(--text) !important; }
+
+body.dark .form-text  { color: var(--muted) !important; }
+
+body.dark .input-group-text {
+    background: var(--surface-2) !important;
+    border-color: var(--border) !important;
+    color: var(--text-sub) !important;
+}
+
+body.dark .table {
+    color: var(--text) !important;
+    --bs-table-bg: transparent !important;
+}
+
+body.dark .table th {
+    color: var(--text-sub) !important;
+    border-color: var(--border) !important;
+    background: var(--surface) !important;
+}
+
+body.dark .table td {
+    border-color: var(--border) !important;
+    color: var(--text) !important;
+}
+
+body.dark .table tbody tr:hover {
+    background: var(--surface-2) !important;
+}
+
+body.dark .modal-content {
+    background: var(--surface) !important;
+    border-color: var(--border) !important;
+    color: var(--text) !important;
+}
+
+body.dark .modal-header,
+body.dark .modal-footer {
+    border-color: var(--border) !important;
+}
+
+body.dark .modal-title,
+body.dark #confirmModalLabel { color: var(--text) !important; }
+
+body.dark .modal-body p { color: var(--text-sub) !important; }
+
+body.dark .btn-secondary {
+    background: var(--surface-2) !important;
+    border-color: var(--border) !important;
+    color: var(--text) !important;
+}
+
+body.dark .btn-close { filter: invert(1) brightness(0.8); }
+
+body.dark .alert-success {
+    background: #0d2a1a !important;
+    border-color: #1a4731 !important;
+    color: #6ee7b7 !important;
+}
+
+body.dark .alert-danger {
+    background: #2a0d0d !important;
+    border-color: #471a1a !important;
+    color: #fca5a5 !important;
+}
+
+body.dark .alert-warning {
+    background: #2a200a !important;
+    border-color: #473a1a !important;
+    color: #fcd34d !important;
+}
+
+body.dark .alert-info {
+    background: #0d1f2a !important;
+    border-color: #1a3347 !important;
+    color: #7dd3fc !important;
+}
+
+body.dark .text-muted { color: var(--muted) !important; }
+
+body.dark .badge { color: #fff; }
+
+/* =========================================
+   DASHBOARD
+========================================= */
+
+body.dark .dashboard-wrapper { background: var(--bg) !important; }
+
+/* Sidebar */
+body.dark .dashboard-sidebar {
+    background: var(--surface) !important;
+    border-right-color: var(--border) !important;
+}
+
+body.dark .dashboard-logo h4,
+body.dark .dashboard-logo span { color: var(--text-sub) !important; }
+
+body.dark .sidebar-label { color: var(--muted) !important; }
+
+body.dark .dashboard-tabs .nav-link {
+    color: var(--text-sub) !important;
+}
+
+body.dark .dashboard-tabs .nav-link:hover {
+    background: var(--primary-light) !important;
+    color: var(--primary) !important;
+}
+
+body.dark .dashboard-tabs .nav-link.active {
+    background: var(--primary) !important;
+    color: #fff !important;
+}
+
+body.dark .dashboard-tabs .nav-link i { color: inherit !important; }
+
+body.dark .sidebar-footer { border-top-color: var(--border) !important; }
+
+body.dark .sidebar-settings {
+    color: var(--text-sub) !important;
+}
+
+body.dark .sidebar-settings:hover {
+    background: var(--primary-light) !important;
+    color: var(--primary) !important;
+}
+
+body.dark .sidebar-logout {
+    background: none !important;
+    color: #f87171 !important;
+}
+
+body.dark .sidebar-logout:hover {
+    background: rgba(248,113,113,.1) !important;
+}
+
+/* Mobile header */
+body.dark .mobile-dashboard-header {
+    background: var(--surface) !important;
+    border-bottom-color: var(--border) !important;
+}
+
+body.dark .mobile-logo,
+body.dark .mobile-user-name { color: var(--text) !important; }
+
+body.dark .dashboard-menu-btn {
+    background: var(--primary-light) !important;
+    color: var(--primary) !important;
+}
+
+/* Dashboard header */
+body.dark .dashboard-header h1 { color: var(--text) !important; }
+body.dark .dashboard-header p  { color: var(--text-sub) !important; }
+
+body.dark .user-profile strong { color: var(--text) !important; }
+body.dark .user-profile small  { color: var(--muted) !important; }
+
+/* Stat cards */
+body.dark .stat-card {
+    background: var(--surface) !important;
+    border-color: var(--border) !important;
+    box-shadow: none !important;
+}
+
+body.dark .stat-card span { color: var(--text-sub) !important; }
+body.dark .stat-card h3   { color: var(--text) !important; }
+
+/* Dashboard cards */
+body.dark .dashboard-card {
+    background: var(--surface) !important;
+    border-color: var(--border) !important;
+    box-shadow: none !important;
+}
+
+body.dark .card-heading h4 { color: var(--text) !important; }
+body.dark .card-heading p  { color: var(--text-sub) !important; }
+
+/* Contribution list */
+body.dark .contribution-item {
+    border-bottom-color: var(--border) !important;
+}
+
+body.dark .contribution-item .member-info strong { color: var(--text) !important; }
+body.dark .contribution-item .member-info small  { color: var(--muted) !important; }
+
+/* Upcoming payment */
+body.dark .upcoming-payment {
+    background: var(--surface-2) !important;
+    border-color: var(--border) !important;
+}
+
+body.dark .payment-date {
+    background: var(--primary) !important;
+}
+
+body.dark .payment-details strong { color: var(--text) !important; }
+body.dark .payment-details span   { color: var(--muted) !important; }
+
+body.dark .payment-amount span    { color: var(--muted) !important; }
+body.dark .payment-amount strong  { color: var(--text) !important; }
+
+/* Page header */
+body.dark .page-header h2 { color: var(--text) !important; }
+body.dark .page-header p  { color: var(--text-sub) !important; }
+
+/* Search input */
+body.dark .table-search {
+    background: var(--surface-2) !important;
+    border-color: var(--border) !important;
+}
+
+body.dark .table-search input {
+    background: transparent !important;
+    color: var(--text) !important;
+}
+
+body.dark .table-search i { color: var(--muted) !important; }
+
+/* Contributions tab */
+body.dark .contrib-goal-form,
+body.dark .contrib-progress-section { color: var(--text) !important; }
+
+body.dark .contrib-progress-track {
+    background: var(--surface-2) !important;
+}
+
+body.dark .contrib-stats-row {
+    background: var(--surface-2) !important;
+    border-color: var(--border) !important;
+}
+
+body.dark .contrib-stat span  { color: var(--muted) !important; }
+body.dark .contrib-stat strong { color: var(--text) !important; }
+
+body.dark .contrib-stat-divider { background: var(--border) !important; }
+
+body.dark .contrib-info-notice {
+    background: var(--primary-light) !important;
+    border-color: var(--border) !important;
+}
+
+body.dark .contrib-info-text { color: var(--text-sub) !important; }
+
+/* Notification bell panel */
+body.dark .notif-panel {
+    background: var(--surface) !important;
+    border-color: var(--border) !important;
+}
+
+body.dark .notif-panel-header {
+    border-bottom-color: var(--border) !important;
+}
+
+body.dark .notif-panel-header h6 { color: var(--text) !important; }
+
+body.dark .notif-item {
+    border-bottom-color: var(--border) !important;
+}
+
+body.dark .notif-item:hover    { background: var(--surface-2) !important; }
+body.dark .notif-item.unread   { background: var(--primary-light) !important; }
+
+body.dark .notif-item-title { color: var(--text) !important; }
+body.dark .notif-item-msg   { color: var(--muted) !important; }
+body.dark .notif-item-time  { color: var(--muted) !important; }
+
+/* Receipt modal */
+body.dark .receipt-modal-body { background: var(--bg) !important; }
+
+body.dark .receipt-card {
+    background: var(--surface) !important;
+    border-color: var(--border) !important;
+}
+
+body.dark .receipt-detail-value { color: var(--text) !important; }
+body.dark .receipt-detail-label { color: var(--muted) !important; }
+body.dark .receipt-divider { border-color: var(--border) !important; }
+body.dark .receipt-modal-footer {
+    background: var(--surface) !important;
+    border-color: var(--border) !important;
+}
+
+/* How to navigate guide */
+body.dark .dash-guide-list li strong { color: var(--text) !important; }
+body.dark .dash-guide-list li small  { color: var(--muted) !important; }
+
+/* Sidebar overlay */
+body.dark .sidebar-overlay { background: rgba(0,0,0,.65) !important; }
+
+/* Confirm modal */
+body.dark #confirmModal .modal-content {
+    background: var(--surface) !important;
+}
+
+/* =========================================
+   SETTINGS PAGE
+========================================= */
+
+body.dark .settings-card {
+    background: var(--surface) !important;
+    border-color: var(--border) !important;
+    box-shadow: none !important;
+}
+
+body.dark .settings-sidebar {
+    background: var(--surface) !important;
+    border-right-color: var(--border) !important;
+}
+
+body.dark .settings-sidebar-header {
+    border-bottom-color: var(--border) !important;
+}
+
+body.dark .settings-sidebar-header h3 { color: var(--primary) !important; }
+body.dark .settings-sidebar-header p  { color: var(--muted) !important; }
+
+body.dark .settings-icon {
+    background: var(--primary-light) !important;
+    color: var(--primary) !important;
+}
+
+body.dark .settings-menu .nav-link {
+    color: var(--text-sub) !important;
+}
+
+body.dark .settings-menu .nav-link i {
+    color: var(--primary) !important;
+}
+
+body.dark .settings-menu .nav-link:hover {
+    background: var(--primary-light) !important;
+    color: var(--primary) !important;
+}
+
+body.dark .settings-menu .nav-link.active {
+    background: var(--primary) !important;
+    color: #fff !important;
+}
+
+body.dark .settings-menu .nav-link.active i { color: #fff !important; }
+
+body.dark .settings-content { background: var(--bg) !important; }
+
+body.dark .content-header { border-bottom-color: var(--border) !important; }
+
+body.dark .content-icon {
+    background: var(--primary-light) !important;
+    color: var(--primary) !important;
+}
+
+body.dark .content-header h2 { color: var(--text) !important; }
+body.dark .content-header p  { color: var(--text-sub) !important; }
+
+body.dark .setting-row { border-bottom-color: var(--border) !important; }
+body.dark .setting-row h5 { color: var(--text) !important; }
+body.dark .setting-row p  { color: var(--text-sub) !important; }
+
+body.dark .backup-box {
+    background: var(--surface-2) !important;
+    border-color: var(--border) !important;
+}
+
+body.dark .backup-box h4 { color: var(--text) !important; }
+body.dark .backup-box p  { color: var(--text-sub) !important; }
+
+body.dark .logout-box {
+    background: #2a0d0d !important;
+    border-color: #471a1a !important;
+}
+
+body.dark .logout-box h4 { color: var(--text) !important; }
+body.dark .logout-box p  { color: var(--text-sub) !important; }
+
+body.dark .settings-mobile-header {
+    border-bottom-color: var(--border) !important;
+    color: var(--primary) !important;
+}
+
+body.dark .settings-overlay { background: rgba(0,0,0,.65) !important; }
+
+/* =========================================
+   PROFILE PAGE
+========================================= */
+
+body.dark .profile-wrapper { background: var(--bg) !important; }
+
+body.dark .profile-sidebar {
+    background: var(--surface) !important;
+    border-right-color: var(--border) !important;
+}
+
+body.dark .profile-menu .nav-link { color: var(--text-sub) !important; }
+
+body.dark .profile-menu .nav-link:hover {
+    background: var(--primary-light) !important;
+    color: var(--primary) !important;
+}
+
+body.dark .profile-menu .nav-link.active {
+    background: var(--primary) !important;
+    color: #fff !important;
+}
+
+body.dark .profile-main { background: var(--bg) !important; }
+
+body.dark .profile-card {
+    background: var(--surface) !important;
+    border-color: var(--border) !important;
+}
+
+body.dark .profile-detail-item {
+    border-bottom-color: var(--border) !important;
+}
+
+body.dark .profile-detail-item span  { color: var(--text-sub) !important; }
+body.dark .profile-detail-item strong { color: var(--text) !important; }
+
+body.dark .account-info-row {
+    border-bottom-color: var(--border) !important;
+}
+
+body.dark .account-info-row span   { color: var(--text-sub) !important; }
+body.dark .account-info-row strong { color: var(--text) !important; }
+
+body.dark .profile-mobile-header {
+    background: var(--surface) !important;
+    border-bottom-color: var(--border) !important;
+}
+
+body.dark .profile-overlay { background: rgba(0,0,0,.65) !important; }
+
+/* =========================================
+   PAYMENTS PAGE
+========================================= */
+
+body.dark .payments-page { background: var(--bg) !important; }
+
+body.dark .payments-header {
+    background: var(--surface) !important;
+    border-bottom-color: var(--border) !important;
+}
+
+body.dark .payments-header h1 { color: var(--text) !important; }
+
+body.dark .payment-card-item {
+    background: var(--surface) !important;
+    border-color: var(--border) !important;
+}
+
+body.dark .payment-card-item:hover {
+    border-color: var(--primary) !important;
+    background: var(--surface-2) !important;
+}
+
+body.dark .payment-card-title  { color: var(--text) !important; }
+body.dark .payment-card-sub    { color: var(--muted) !important; }
+body.dark .payment-card-amount { color: var(--text) !important; }
+
+/* =========================================
+   MAKE PAYMENTS PAGE
+========================================= */
+
+body.dark .payment-page    { background: var(--bg) !important; }
+
+body.dark .payment-header {
+    background: var(--surface) !important;
+    border-bottom-color: var(--border) !important;
+}
+
+body.dark .back-button { color: var(--text-sub) !important; }
+body.dark .back-button:hover { color: var(--primary) !important; }
+
+body.dark .payment-logo h4   { color: var(--text) !important; }
+body.dark .payment-logo span { color: var(--muted) !important; }
+
+body.dark .payment-heading h1 { color: var(--text) !important; }
+body.dark .payment-heading p  { color: var(--text-sub) !important; }
+
+body.dark .heading-icon {
+    background: var(--primary-light) !important;
+    color: var(--primary) !important;
+}
+
+body.dark .payment-card {
+    background: var(--surface) !important;
+    border-color: var(--border) !important;
+}
+
+body.dark .form-section label { color: var(--text) !important; }
+
+body.dark .payment-method-tile {
+    background: var(--surface-2) !important;
+    border-color: var(--border) !important;
+}
+
+body.dark .payment-method-tile:has(input:checked) {
+    background: var(--primary-light) !important;
+    border-color: var(--primary) !important;
+}
+
+body.dark .tile-body strong { color: var(--text) !important; }
+body.dark .tile-body small  { color: var(--muted) !important; }
+
+body.dark .atm-details {
+    background: var(--surface-2) !important;
+    border-color: var(--border) !important;
+}
+
+body.dark .atm-details-header {
+    background: var(--primary-light) !important;
+    border-bottom-color: var(--border) !important;
+}
+
+body.dark .card-preview {
+    background: linear-gradient(135deg, #1a2a5e 0%, #0f1a3a 100%) !important;
+}
+
+body.dark .transfer-info {
+    background: #0d2a1a !important;
+    border-color: #1a4731 !important;
+}
+
+body.dark .info-header {
+    background: #0d2a1a !important;
+    border-bottom-color: #1a4731 !important;
+    color: #6ee7b7 !important;
+}
+
+body.dark .transfer-info .bank-details { background: var(--surface) !important; }
+
+body.dark .transfer-info .bank-details > div {
+    border-bottom-color: var(--border) !important;
+}
+
+body.dark .transfer-info .bank-details span   { color: var(--muted) !important; }
+body.dark .transfer-info .bank-details strong { color: var(--text) !important; }
+
+body.dark .summary-card {
+    background: var(--surface) !important;
+    border-color: var(--border) !important;
+}
+
+body.dark .summary-card .summary-header { border-bottom-color: var(--border) !important; }
+body.dark .summary-card .summary-header h4 { color: var(--text) !important; }
+body.dark .summary-item span   { color: var(--muted) !important; }
+body.dark .summary-item strong { color: var(--text) !important; }
+body.dark .summary-status span:first-child { color: var(--muted) !important; }
+
+body.dark .notice-card {
+    background: var(--primary-light) !important;
+    border-color: var(--border) !important;
+    color: var(--text-sub) !important;
+}
+
+body.dark .notice-card strong { color: var(--primary) !important; }
+body.dark .notice-card p      { color: var(--text-sub) !important; }
+
+body.dark .confirmation-check {
+    background: var(--surface-2) !important;
+    border-color: var(--border) !important;
+}
+
+body.dark .confirmation-check .form-check-label { color: var(--text-sub) !important; }
+
+
+/* Mobile fixed header — dark mode */
+body.dark .mobile-dashboard-header {
+    background: var(--surface, #1a1d27) !important;
+    border-bottom-color: var(--border, #2e3347) !important;
+}
+
+/* Payments + Schedule fixed mobile headers — dark mode */
+body.dark .payments-header,
+body.dark .schedule-header {
+    background: var(--surface, #1a1d27) !important;
+    border-bottom-color: var(--border, #2e3347) !important;
+}

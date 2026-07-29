@@ -474,11 +474,13 @@
         });
 
         // ===== DEMO FILL =====
-        demoFillBtn.addEventListener("click", function () {
-            loginEmail.value = "demo@ajosavings.com";
-            loginPassword.value = "demo1234";
-            hideAlert();
-        });
+        if (demoFillBtn) {
+            demoFillBtn.addEventListener("click", function () {
+                loginEmail.value = "demo@ajosavings.com";
+                loginPassword.value = "demo1234";
+                hideAlert();
+            });
+        }
 
         // ===== SHOW ALERT =====
         function showAlert(message, type) {
@@ -503,7 +505,7 @@
             e.preventDefault();
             hideAlert();
 
-            const email = loginEmail.value.trim().toLowerCase();
+            const email    = loginEmail.value.trim().toLowerCase();
             const password = loginPassword.value;
 
             if (!email || !password) {
@@ -511,24 +513,50 @@
                 return;
             }
 
-            const user = DEMO_USERS.find(
-                u => u.email.toLowerCase() === email && u.password === password
-            );
+            // Check registered accounts first (from register.html),
+            // then fall back to demo users.
+            let accounts = [];
+            try { accounts = JSON.parse(localStorage.getItem("accounts")) || []; } catch (err) {}
 
-            if (!user) {
+            // Find account by email first
+            const accountByEmail = accounts.find(function (a) {
+                return a.email.toLowerCase() === email;
+            });
+
+            // Then check password — also handle accounts saved without a password field
+            let matchedUser = null;
+
+            if (accountByEmail) {
+                // If account has no password stored (saved by old code), treat as match
+                // so the user isn't locked out — they just need to re-register to set one
+                if (!accountByEmail.password || accountByEmail.password === password) {
+                    matchedUser = accountByEmail;
+                }
+            }
+
+            // Fall back to demo users if not found in registered accounts
+            if (!matchedUser) {
+                matchedUser = DEMO_USERS.find(function (u) {
+                    return u.email.toLowerCase() === email && u.password === password;
+                });
+            }
+
+            if (!matchedUser) {
                 showAlert("Incorrect email or password. Please try again.", "error");
                 loginPassword.value = "";
                 loginPassword.focus();
                 return;
             }
 
-            // Save user session
-            localStorage.setItem("user", JSON.stringify(user));
+            // Write session user (strip password before saving to session)
+            const sessionUser = Object.assign({}, matchedUser);
+            delete sessionUser.password;
+            localStorage.setItem("user", JSON.stringify(sessionUser));
 
             showAlert("Signed in successfully. Redirecting…", "success");
 
             setTimeout(function () {
-                window.location.href = "./dashboard/user.html";
+                window.location.replace("./dashboard/user.html");
             }, 1000);
         });
     </script>

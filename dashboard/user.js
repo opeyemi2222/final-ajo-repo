@@ -6,6 +6,16 @@ function getStoredUser() {
     try { return JSON.parse(localStorage.getItem("user")) || {}; } catch (e) { return {}; }
 }
 
+// Returns a localStorage key scoped to the current user's email.
+// e.g. userKey("contribData") → "contribData_john@example.com"
+// Falls back to the plain key so the page still works if somehow
+// no user session exists (edge case / dev testing).
+function userKey(base) {
+    var u = getStoredUser();
+    var email = (u.email || "").toLowerCase().trim();
+    return email ? base + "_" + email : base;
+}
+
 function getInitials(name) {
     const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
     if (!parts.length) return "AO";
@@ -145,12 +155,39 @@ function loadPaymentScheduleTable() {
     if (!tbody) return;
 
     let payments = [];
-    try { payments = JSON.parse(localStorage.getItem("scheduledPayments")) || []; } catch (e) {}
+    try { payments = JSON.parse(localStorage.getItem(userKey("scheduledPayments"))) || []; } catch (e) {}
 
     tbody.innerHTML = "";
 
+    // ---- Dynamic column header based on frequency of first payment ----
+    const thead = document.querySelector("#schedule table thead tr");
+    if (thead) {
+        // Detect dominant frequency across all payments
+        const freqCounts = {};
+        payments.forEach(function (p) {
+            var f = p.frequency || "";
+            freqCounts[f] = (freqCounts[f] || 0) + 1;
+        });
+        var dominantFreq = "";
+        var maxCount = 0;
+        Object.keys(freqCounts).forEach(function (f) {
+            if (freqCounts[f] > maxCount) { maxCount = freqCounts[f]; dominantFreq = f; }
+        });
+
+        var periodLabel = "Period";
+        if (dominantFreq === "Daily")       periodLabel = "Day";
+        else if (dominantFreq === "Weekly")      periodLabel = "Week";
+        else if (dominantFreq === "Fortnightly") periodLabel = "Fortnight";
+        else if (dominantFreq === "Monthly")     periodLabel = "Month";
+        else if (dominantFreq)                   periodLabel = dominantFreq;
+
+        // Find the 3rd th (index 2 = due date/period column)
+        const ths = thead.querySelectorAll("th");
+        if (ths[2]) ths[2].textContent = periodLabel;
+    }
+
     if (!payments.length) {
-        tbody.innerHTML = `<tr><td colspan="4" class="text-center text-muted py-4">
+        tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-4">
             <i class="bi bi-calendar-x fs-3 d-block mb-2"></i>
             No scheduled payments yet.
         </td></tr>`;
@@ -163,12 +200,27 @@ function loadPaymentScheduleTable() {
             ? `<small class="d-block text-muted">${payment.note}</small>`
             : "";
 
+        // Show frequency label + date value
+        var periodVal = formatUserDate(payment.date);
+        if (payment.frequency === "Daily") {
+            periodVal = new Date(payment.date + "T00:00:00")
+                .toLocaleDateString("en-GB", { weekday: "short", day: "2-digit", month: "short", year: "numeric" });
+        } else if (payment.frequency === "Weekly" || payment.frequency === "Fortnightly") {
+            periodVal = new Date(payment.date + "T00:00:00")
+                .toLocaleDateString("en-GB", { weekday: "long", day: "2-digit", month: "short", year: "numeric" });
+        }
+
         const tr = document.createElement("tr");
         tr.innerHTML = `
             <td><strong>${payment.payment || "Scheduled Contribution"}</strong>${note}</td>
             <td>₦${Number(payment.amount || 0).toLocaleString("en-NG")}</td>
-            <td>${formatUserDate(payment.date)}</td>
+            <td style="font-size:13px;">${periodVal}</td>
             <td><span class="status ${status.toLowerCase()}">${status}</span></td>
+            <td>
+                <button class="pmt-view-btn" onclick="openPaymentReceipt('${payment.id}')">
+                    <i class="bi bi-eye"></i> View
+                </button>
+            </td>
         `;
         tbody.appendChild(tr);
     });
@@ -185,7 +237,7 @@ function loadMyPaymentsTable() {
     if (!tbody) return;
 
     let payments = [];
-    try { payments = JSON.parse(localStorage.getItem("scheduledPayments")) || []; } catch (e) {}
+    try { payments = JSON.parse(localStorage.getItem(userKey("scheduledPayments"))) || []; } catch (e) {}
 
     // Only show Pending and Completed
     const visible = payments.filter(function (p) {
@@ -202,10 +254,10 @@ function loadMyPaymentsTable() {
     if (emptyState) emptyState.classList.add("d-none");
 
     visible.forEach(function (payment) {
-        const status     = payment.status;
+        const status      = payment.status;
         const statusClass = status === "Completed" ? "active" : "pending";
-        const date       = payment.paidAt
-            ? formatUserDate(payment.paidAt.slice(0, 10))   // use paid date if available
+        const date        = payment.paidAt
+            ? formatUserDate(payment.paidAt.slice(0, 10))
             : formatUserDate(payment.date);
 
         const tr = document.createElement("tr");
@@ -215,6 +267,11 @@ function loadMyPaymentsTable() {
             <td><strong>₦${Number(payment.amount || 0).toLocaleString("en-NG")}</strong></td>
             <td>${date}</td>
             <td><span class="status ${statusClass}">${status}</span></td>
+            <td>
+                <button class="pmt-view-btn" onclick="openPaymentReceipt('${payment.id}')">
+                    <i class="bi bi-eye"></i> View
+                </button>
+            </td>
         `;
         tbody.appendChild(tr);
     });
@@ -316,7 +373,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 function getContribData() {
     try {
-        return JSON.parse(localStorage.getItem("contribData")) || {
+        return JSON.parse(localStorage.getItem(userKey("contribData"))) || {
             goal: 0,
             history: []   // { id, type:"contribute"|"withdraw", amount, note, date, balanceAfter }
         };
@@ -326,7 +383,7 @@ function getContribData() {
 }
 
 function saveContribData(data) {
-    localStorage.setItem("contribData", JSON.stringify(data));
+    localStorage.setItem(userKey("contribData"), JSON.stringify(data));
 }
 
 function getContribBalance(data) {
@@ -335,6 +392,377 @@ function getContribBalance(data) {
             ? bal + entry.amount
             : bal - entry.amount;
     }, 0);
+}
+
+
+// =========================================
+// SAVINGS PLAN — CALCULATOR & SCHEDULER
+// =========================================
+
+// ---- Frequency → interval in days ----
+function freqToDays(freq) {
+    if (freq === "Daily")       return 1;
+    if (freq === "Weekly")      return 7;
+    if (freq === "Fortnightly") return 14;
+    if (freq === "Monthly")     return null; // special: add 1 month
+    return null;
+}
+
+// ---- Count total payments in a plan ----
+function countPayments(durationNum, durationUnit, freq) {
+    var totalDays = 0;
+    if (durationUnit === "days")   totalDays = durationNum;
+    if (durationUnit === "weeks")  totalDays = durationNum * 7;
+    if (durationUnit === "months") totalDays = durationNum * 30.4375; // avg
+
+    var intervalDays = freqToDays(freq);
+    if (freq === "Monthly") {
+        // Use actual month count
+        if (durationUnit === "months") return durationNum;
+        if (durationUnit === "weeks")  return Math.floor(durationNum / 4);
+        if (durationUnit === "days")   return Math.floor(durationNum / 30);
+        return 1;
+    }
+    if (!intervalDays) return 0;
+    return Math.max(1, Math.floor(totalDays / intervalDays));
+}
+
+// ---- Add interval to a Date object ----
+function addInterval(date, freq, n) {
+    var d = new Date(date);
+    if (freq === "Daily")       d.setDate(d.getDate() + n);
+    else if (freq === "Weekly")      d.setDate(d.getDate() + n * 7);
+    else if (freq === "Fortnightly") d.setDate(d.getDate() + n * 14);
+    else if (freq === "Monthly")     d.setMonth(d.getMonth() + n);
+    return d;
+}
+
+// ---- Format a Date → YYYY-MM-DD string ----
+function toDateStr(d) {
+    return d.getFullYear() + "-" +
+        String(d.getMonth() + 1).padStart(2, "0") + "-" +
+        String(d.getDate()).padStart(2, "0");
+}
+
+// ---- Calculate plan from current inputs ----
+function calculatePlan() {
+    var goal      = parseFloat(document.getElementById("goalAmountInput").value);
+    var durNum    = parseInt(document.getElementById("planDurationNum").value, 10);
+    var durUnit   = document.getElementById("planDurationUnit").value;
+    var freq      = document.getElementById("planFrequency").value;
+    var startRaw  = document.getElementById("planStartDate").value;
+
+    if (!goal || goal <= 0 || !durNum || durNum <= 0 || !freq || !startRaw) {
+        return null;
+    }
+
+    var totalPmts   = countPayments(durNum, durUnit, freq);
+    if (totalPmts < 1) return null;
+
+    var perPayment  = Math.ceil(goal / totalPmts); // ceil so total >= goal
+    var startDate   = new Date(startRaw + "T00:00:00");
+    var lastDate    = addInterval(startDate, freq, totalPmts - 1);
+
+    return {
+        goal:        goal,
+        durationNum: durNum,
+        durationUnit: durUnit,
+        frequency:   freq,
+        startDate:   startRaw,
+        totalPayments: totalPmts,
+        perPayment:  perPayment,
+        firstDate:   startRaw,
+        lastDate:    toDateStr(lastDate)
+    };
+}
+
+// ---- Render live preview panel ----
+function renderPlanPreview() {
+    var plan    = calculatePlan();
+    var preview = document.getElementById("planPreview");
+    if (!preview) return;
+
+    if (!plan) {
+        preview.classList.add("d-none");
+        return;
+    }
+
+    preview.classList.remove("d-none");
+
+    var fmtDate = function (s) {
+        return new Date(s + "T00:00:00").toLocaleDateString("en-GB", {
+            day: "2-digit", month: "short", year: "numeric"
+        });
+    };
+
+    document.getElementById("planPerPayment").textContent =
+        "₦" + plan.perPayment.toLocaleString("en-NG");
+    document.getElementById("planTotalPayments").textContent =
+        plan.totalPayments + " payment" + (plan.totalPayments !== 1 ? "s" : "");
+    document.getElementById("planFirstDate").textContent = fmtDate(plan.firstDate);
+    document.getElementById("planLastDate").textContent  = fmtDate(plan.lastDate);
+}
+
+// ---- Toggle between form and active summary ----
+
+function showActivePlanSummary(plan) {
+    var formCol    = document.getElementById("savingsPlanFormCol");
+    var summaryCol = document.getElementById("activePlanSummaryCol");
+    if (!formCol || !summaryCol) return;
+
+    formCol.classList.add("d-none");
+    summaryCol.classList.remove("d-none");
+
+    // Subtitle
+    var subtitle = document.getElementById("activePlanSubtitle");
+    if (subtitle) {
+        subtitle.textContent = plan.frequency + " · " +
+            plan.totalPayments + " payments of ₦" + plan.perPayment.toLocaleString("en-NG");
+    }
+
+    // Render summary rows
+    var rowsEl = document.getElementById("activePlanRows");
+    if (rowsEl) {
+        var fmtDate = function (s) {
+            return new Date(s + "T00:00:00").toLocaleDateString("en-GB", {
+                day: "2-digit", month: "short", year: "numeric"
+            });
+        };
+
+        var freqLabel = {
+            "Daily": "Daily", "Weekly": "Weekly",
+            "Fortnightly": "Every 2 Weeks", "Monthly": "Monthly"
+        }[plan.frequency] || plan.frequency;
+
+        var unitLabel = plan.durationUnit.charAt(0).toUpperCase() + plan.durationUnit.slice(1);
+
+        var rows = [
+            { label: "Savings Goal",    value: "₦" + Number(plan.goal).toLocaleString("en-NG") },
+            { label: "Duration",        value: plan.durationNum + " " + unitLabel },
+            { label: "Frequency",       value: freqLabel },
+            { label: "Per Payment",     value: "₦" + plan.perPayment.toLocaleString("en-NG"), highlight: true },
+            { label: "Total Payments",  value: plan.totalPayments + " payments" },
+            { label: "Start Date",      value: fmtDate(plan.firstDate) },
+            { label: "End Date",        value: fmtDate(plan.lastDate) }
+        ];
+
+        rowsEl.innerHTML = rows.map(function (r) {
+            return '<div class="active-plan-row' + (r.highlight ? " highlight" : "") + '">' +
+                '<span>' + r.label + '</span>' +
+                '<strong>' + r.value + '</strong>' +
+            '</div>';
+        }).join("");
+    }
+
+    // Deactivate plan button (inside summary)
+    var existing = document.getElementById("deactivatePlanBtn");
+    if (existing) existing.remove();
+    var deactivateBtn = document.createElement("button");
+    deactivateBtn.type = "button";
+    deactivateBtn.id   = "deactivatePlanBtn";
+    deactivateBtn.className = "plan-deactivate-btn";
+    deactivateBtn.innerHTML = '<i class="bi bi-x-circle me-2"></i>Deactivate Plan';
+    deactivateBtn.addEventListener("click", function () {
+        showConfirmModal(
+            "Deactivate your savings plan? All upcoming plan-generated payments will be removed. Pending and completed payments are kept.",
+            function () {
+                var payments = [];
+                try { payments = JSON.parse(localStorage.getItem(userKey("scheduledPayments"))) || []; } catch (e) {}
+                var kept = payments.filter(function (p) {
+                    return p.status !== "Upcoming" || p._planGenerated !== true;
+                });
+                localStorage.setItem(userKey("scheduledPayments"), JSON.stringify(kept));
+                localStorage.removeItem(userKey("savingsPlan"));
+                showPlanForm();
+                loadPaymentScheduleTable();
+                loadDashboardOverview();
+                renderNotifPanel();
+            }
+        );
+    });
+    summaryCol.querySelector(".dashboard-card").appendChild(deactivateBtn);
+}
+
+function showPlanForm() {
+    var formCol    = document.getElementById("savingsPlanFormCol");
+    var summaryCol = document.getElementById("activePlanSummaryCol");
+    if (!formCol || !summaryCol) return;
+    formCol.classList.remove("d-none");
+    summaryCol.classList.add("d-none");
+}
+function getSavedPlan() {
+    try {
+        return JSON.parse(localStorage.getItem(userKey("savingsPlan"))) || null;
+    } catch (e) { return null; }
+}
+
+function savePlanConfig(plan) {
+    localStorage.setItem(userKey("savingsPlan"), JSON.stringify(plan));
+}
+
+// ---- Load saved plan back into form inputs ----
+function loadSavedPlan() {
+    var plan = getSavedPlan();
+    if (!plan) return;
+
+    var goalEl  = document.getElementById("goalAmountInput");
+    var durNum  = document.getElementById("planDurationNum");
+    var durUnit = document.getElementById("planDurationUnit");
+    var freqEl  = document.getElementById("planFrequency");
+    var startEl = document.getElementById("planStartDate");
+
+    if (goalEl  && plan.goal)         goalEl.value  = plan.goal;
+    if (durNum  && plan.durationNum)  durNum.value  = plan.durationNum;
+    if (durUnit && plan.durationUnit) durUnit.value = plan.durationUnit;
+    if (freqEl  && plan.frequency)    freqEl.value  = plan.frequency;
+    if (startEl && plan.startDate)    startEl.value = plan.startDate;
+
+    renderPlanPreview();
+}
+
+// ---- Show plan alert ----
+function showPlanAlert(msg, type) {
+    var el = document.getElementById("planAlert");
+    if (!el) return;
+    var map = {
+        success: { cls: "alert-success", icon: "bi-check-circle-fill" },
+        danger:  { cls: "alert-danger",  icon: "bi-exclamation-circle-fill" },
+        warning: { cls: "alert-warning", icon: "bi-exclamation-triangle-fill" }
+    };
+    var cfg = map[type] || map.danger;
+    el.className = "alert " + cfg.cls + " d-flex align-items-center gap-2 mb-3";
+    el.innerHTML = '<i class="bi ' + cfg.icon + ' flex-shrink-0"></i><span>' + msg + '</span>';
+    el.classList.remove("d-none");
+    clearTimeout(el._t);
+    el._t = setTimeout(function () { el.classList.add("d-none"); }, 5000);
+}
+
+// ---- Activate Plan — generate all scheduled payments ----
+function activatePlan() {
+    var plan = calculatePlan();
+    if (!plan) {
+        showPlanAlert("Please fill in all fields — goal, duration, frequency and start date.", "danger");
+        return;
+    }
+
+    // Confirm if payments already exist
+    var existing = [];
+    try { existing = JSON.parse(localStorage.getItem(userKey("scheduledPayments"))) || []; } catch (e) {}
+
+    var upcomingCount = existing.filter(function (p) { return p.status === "Upcoming"; }).length;
+
+    var doActivate = function () {
+        // Remove existing Upcoming payments generated by a previous plan
+        // (keep Pending and Completed — those are real payments already submitted)
+        var kept = existing.filter(function (p) {
+            return p.status !== "Upcoming" || p._planGenerated !== true;
+        });
+
+        // Generate new payments
+        var startDate  = new Date(plan.startDate + "T00:00:00");
+        var newPayments = [];
+
+        var fmtShort = function (d) {
+            return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+        };
+
+        for (var i = 0; i < plan.totalPayments; i++) {
+            var payDate = addInterval(startDate, plan.frequency, i);
+            newPayments.push({
+                id:            "PAY-" + (Date.now() + i),
+                payment:       "Due " + fmtShort(payDate),
+                amount:        plan.perPayment,
+                frequency:     plan.frequency,
+                date:          toDateStr(payDate),
+                note:          plan.frequency + " payment — plan started " +
+                                new Date(plan.startDate + "T00:00:00")
+                                    .toLocaleDateString("en-GB", { day:"2-digit", month:"short", year:"numeric" }),
+                status:        "Upcoming",
+                createdAt:     new Date().toISOString(),
+                _planGenerated: true   // flag so re-activating a plan can clean up old ones
+            });
+        }
+
+        // Newest first: plan payments at the top
+        var allPayments = newPayments.concat(kept);
+        localStorage.setItem(userKey("scheduledPayments"), JSON.stringify(allPayments));
+
+        // Save goal + plan config to contribData
+        var data = getContribData();
+        data.goal = plan.goal;
+        saveContribData(data);
+        savePlanConfig(plan);
+
+        // Refresh UI
+        renderContribTab();
+        loadPaymentScheduleTable();
+        loadDashboardOverview();
+        checkPaymentNotifications();
+        renderNotifPanel();
+
+        showPlanAlert(
+            "Plan activated! " + plan.totalPayments + " payments of ₦" +
+            plan.perPayment.toLocaleString("en-NG") + " scheduled from " +
+            new Date(plan.firstDate + "T00:00:00").toLocaleDateString("en-GB", {
+                day: "2-digit", month: "short", year: "numeric"
+            }) + ".",
+            "success"
+        );
+
+        // Switch to summary view
+        showActivePlanSummary(plan);
+    };
+
+    if (upcomingCount > 0) {
+        showConfirmModal(
+            "This will replace " + upcomingCount + " existing upcoming payment" +
+            (upcomingCount !== 1 ? "s" : "") + " with your new plan. Pending and completed payments are kept. Continue?",
+            doActivate
+        );
+    } else {
+        doActivate();
+    }
+}
+
+// ---- Init plan — wire up inputs and button ----
+function initSavingsPlan() {
+    // Set default start date to today
+    var startEl = document.getElementById("planStartDate");
+    if (startEl && !startEl.value) {
+        startEl.value = toDateStr(new Date());
+    }
+
+    // Load saved plan into form
+    loadSavedPlan();
+
+    // If a plan is already saved, show the summary view immediately
+    var savedPlan = getSavedPlan();
+    if (savedPlan) {
+        showActivePlanSummary(savedPlan);
+    }
+
+    // Live preview on any input change
+    ["goalAmountInput", "planDurationNum", "planDurationUnit",
+     "planFrequency", "planStartDate"].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) {
+            el.addEventListener("input",  renderPlanPreview);
+            el.addEventListener("change", renderPlanPreview);
+        }
+    });
+
+    // Activate button
+    var btn = document.getElementById("activatePlanBtn");
+    if (btn) btn.addEventListener("click", activatePlan);
+
+    // Edit button — goes back to form
+    var editBtn = document.getElementById("editPlanBtn");
+    if (editBtn) {
+        editBtn.addEventListener("click", function () {
+            showPlanForm();
+            renderPlanPreview();
+        });
+    }
 }
 
 
@@ -618,12 +1046,14 @@ function initContributions() {
 
     renderContribTab();
 
-    // ---- Set Goal ----
+    // ---- Savings Plan Calculator ----
+    initSavingsPlan();
+
+    // ---- Set Goal (kept for backward compat — plan also sets goal) ----
     const setGoalBtn   = document.getElementById("setGoalBtn");
     const goalInput    = document.getElementById("goalAmountInput");
 
     if (setGoalBtn && goalInput) {
-        // Pre-fill input with stored goal
         const stored = getContribData();
         if (stored.goal > 0) goalInput.value = stored.goal;
 
@@ -638,13 +1068,9 @@ function initContributions() {
             data.goal = val;
             saveContribData(data);
             renderContribProgress(data);
-            showContribAlert(
-                "Goal set to ₦" + val.toLocaleString("en-NG") + ".",
-                "success"
-            );
+            showContribAlert("Goal set to ₦" + val.toLocaleString("en-NG") + ".", "success");
         });
 
-        // Allow Enter key on goal input
         goalInput.addEventListener("keydown", function (e) {
             if (e.key === "Enter") setGoalBtn.click();
         });
@@ -681,20 +1107,19 @@ function initContributions() {
 
 // =========================================
 // CONTRIBUTIONS — HANDLE ACTION
-// Only withdrawals are triggered from this tab.
-// Contributions come in automatically from
-// markPaymentAsPaid in payments.js.
+// Opens the withdrawal method modal instead
+// of processing inline. The actual record is
+// written only after method is confirmed.
 // =========================================
 
 function handleContribAction(type) {
-    if (type !== "withdraw") return;   // safety guard
+    if (type !== "withdraw") return;
 
-    const amountInput = document.getElementById("contribAmountInput");
-    const noteInput   = document.getElementById("contribNoteInput");
-
+    var amountInput = document.getElementById("contribAmountInput");
+    var noteInput   = document.getElementById("contribNoteInput");
     if (!amountInput) return;
 
-    const amount = parseFloat(amountInput.value);
+    var amount = parseFloat(amountInput.value);
 
     if (!amount || amount <= 0) {
         showContribAlert("Please enter a valid withdrawal amount.", "error");
@@ -702,8 +1127,8 @@ function handleContribAction(type) {
         return;
     }
 
-    const data    = getContribData();
-    const balance = getContribBalance(data);
+    var data    = getContribData();
+    var balance = getContribBalance(data);
 
     if (amount > balance) {
         showContribAlert(
@@ -714,29 +1139,190 @@ function handleContribAction(type) {
         return;
     }
 
-    const newBalance = balance - amount;
+    // Open withdrawal method modal
+    openWithdrawMethodModal(amount, noteInput ? noteInput.value.trim() : "");
+}
 
-    const entry = {
+
+// =========================================
+// WITHDRAWAL METHOD MODAL
+// =========================================
+
+function openWithdrawMethodModal(amount, note) {
+    var user = getStoredUser();
+    var name = user.name || "Member";
+
+    // Reset to step 1
+    showWdStep("step1");
+
+    // Populate header amount
+    var amtLabel = document.getElementById("wdAmountLabel");
+    if (amtLabel) amtLabel.textContent = "₦" + amount.toLocaleString("en-NG") + " — " + name;
+
+    // Show/hide cash block for amounts over 50,000
+    var cashBlockedAlert = document.getElementById("wdCashBlockedAlert");
+    var cashTile         = document.getElementById("wdPickCash");
+    var overLimit        = amount > 50000;
+
+    if (cashBlockedAlert) cashBlockedAlert.classList.toggle("d-none", !overLimit);
+    if (cashTile) {
+        cashTile.disabled = overLimit;
+        cashTile.style.opacity = overLimit ? "0.45" : "";
+        cashTile.style.cursor  = overLimit ? "not-allowed" : "";
+    }
+
+    // ---- Cash tile ----
+    var pickCash = document.getElementById("wdPickCash");
+    if (pickCash) {
+        pickCash.onclick = function () {
+            if (overLimit) return;
+            showWdStep("cash");
+
+            // Processing time copy
+            var days = amount <= 10000 ? "1 business day"
+                     : amount <= 30000 ? "1–2 business days"
+                     : "2–3 business days";
+
+            var cashInfo = document.getElementById("wdCashInfo");
+            if (cashInfo) {
+                cashInfo.innerHTML =
+                    '<div class="wd-cash-card">' +
+                        '<i class="bi bi-clock-history"></i>' +
+                        '<div>' +
+                            '<strong>Processing time: ' + days + '</strong>' +
+                            '<p>' + name + ', your cash withdrawal of <strong>₦' +
+                            amount.toLocaleString("en-NG") + '</strong> will be ' +
+                            'ready for collection in <strong>' + days + '</strong>. ' +
+                            'The AJO administrator will contact you once it\'s ready.</p>' +
+                        '</div>' +
+                    '</div>';
+            }
+        };
+    }
+
+    // ---- Transfer tile ----
+    var pickTransfer = document.getElementById("wdPickTransfer");
+    if (pickTransfer) {
+        pickTransfer.onclick = function () { showWdStep("transfer"); };
+    }
+
+    // ---- Back buttons ----
+    var backFromCash = document.getElementById("wdBackFromCash");
+    if (backFromCash) backFromCash.onclick = function () { showWdStep("step1"); };
+
+    var backFromTransfer = document.getElementById("wdBackFromTransfer");
+    if (backFromTransfer) backFromTransfer.onclick = function () { showWdStep("step1"); };
+
+    // ---- Confirm cash ----
+    var confirmCash = document.getElementById("wdConfirmCash");
+    if (confirmCash) {
+        confirmCash.onclick = function () {
+            recordWithdrawal(amount, note, "Cash");
+            showWdSuccess(
+                "Cash Request Submitted",
+                "Your cash withdrawal of ₦" + amount.toLocaleString("en-NG") +
+                " has been logged. The AJO administrator will contact you shortly.",
+                "cash"
+            );
+        };
+    }
+
+    // ---- Confirm transfer ----
+    var confirmTransfer = document.getElementById("wdConfirmTransfer");
+    if (confirmTransfer) {
+        confirmTransfer.onclick = function () {
+            var accName   = (document.getElementById("wdAccountName")   || {}).value || "";
+            var accNumber = (document.getElementById("wdAccountNumber") || {}).value || "";
+            var bankName  = (document.getElementById("wdBankName")      || {}).value || "";
+            var whatsapp  = (document.getElementById("wdWhatsapp")      || {}).value || "";
+
+            if (!accName.trim())   { showContribAlert("Please enter your account name.",   "error"); return; }
+            if (accNumber.trim().length < 10) { showContribAlert("Please enter a valid 10-digit account number.", "error"); return; }
+            if (!bankName.trim())  { showContribAlert("Please enter your bank name.",      "error"); return; }
+            if (!whatsapp.trim())  { showContribAlert("Please enter your WhatsApp number.", "error"); return; }
+
+            var transferNote = note + (note ? " | " : "") +
+                "Transfer to: " + accName.trim() + ", " + bankName.trim() + " — " + accNumber.trim() +
+                " | WhatsApp: " + whatsapp.trim();
+
+            recordWithdrawal(amount, transferNote, "Bank Transfer");
+            showWdSuccess(
+                "Transfer Request Submitted",
+                "Your transfer request of ₦" + amount.toLocaleString("en-NG") +
+                " has been logged. We'll reach you on WhatsApp (" + whatsapp.trim() +
+                ") for a quick video call to confirm your identity before processing.",
+                "transfer"
+            );
+        };
+    }
+
+    // Open modal
+    var modalEl = document.getElementById("withdrawMethodModal");
+    if (modalEl) bootstrap.Modal.getOrCreateInstance(modalEl).show();
+}
+
+function showWdStep(step) {
+    var steps = { step1: "wdStep1", cash: "wdStepCash", transfer: "wdStepTransfer", success: "wdStepSuccess" };
+    Object.keys(steps).forEach(function (k) {
+        var el = document.getElementById(steps[k]);
+        if (el) el.classList.toggle("d-none", k !== step);
+    });
+}
+
+function showWdSuccess(title, msg, type) {
+    showWdStep("success");
+    var iconEl  = document.getElementById("wdSuccessIcon");
+    var titleEl = document.getElementById("wdSuccessTitle");
+    var msgEl   = document.getElementById("wdSuccessMsg");
+
+    if (iconEl) {
+        iconEl.className = "wd-success-icon " + (type === "cash" ? "cash" : "transfer");
+    }
+    if (titleEl) titleEl.textContent = title;
+    if (msgEl)   msgEl.textContent   = msg;
+
+    // Clear inputs
+    var amountInput = document.getElementById("contribAmountInput");
+    var noteInput   = document.getElementById("contribNoteInput");
+    if (amountInput) amountInput.value = "";
+    if (noteInput)   noteInput.value   = "";
+
+    // Clear transfer form
+    ["wdAccountName","wdAccountNumber","wdBankName","wdWhatsapp"].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.value = "";
+    });
+
+    // Auto-close modal after 4 seconds
+    setTimeout(function () {
+        var modalEl = document.getElementById("withdrawMethodModal");
+        if (modalEl) {
+            var m = bootstrap.Modal.getInstance(modalEl);
+            if (m) m.hide();
+        }
+    }, 4000);
+}
+
+function recordWithdrawal(amount, note, method) {
+    var data    = getContribData();
+    var balance = getContribBalance(data);
+    var newBal  = balance - amount;
+
+    var entry = {
         id:           "C-" + Date.now(),
         type:         "withdraw",
         amount:       amount,
-        note:         noteInput ? noteInput.value.trim() : "",
+        note:         note || ("Withdrawal via " + method),
         date:         new Date().toISOString(),
-        balanceAfter: newBalance
+        balanceAfter: newBal,
+        method:       method
     };
 
     data.history.push(entry);
     saveContribData(data);
-
-    amountInput.value = "";
-    if (noteInput) noteInput.value = "";
-
     renderContribTab();
-
-    showContribAlert(
-        "Withdrawal of ₦" + amount.toLocaleString("en-NG") + " recorded.",
-        "warning"
-    );
+    loadDashboardOverview();
+    showContribAlert("Withdrawal of ₦" + amount.toLocaleString("en-NG") + " via " + method + " recorded.", "warning");
 }
 
 
@@ -904,7 +1490,7 @@ function loadDashboardOverview() {
 
     // ---- Upcoming Payment (nearest non-Completed scheduled payment) ----
     var payments = [];
-    try { payments = JSON.parse(localStorage.getItem("scheduledPayments")) || []; } catch (e) {}
+    try { payments = JSON.parse(localStorage.getItem(userKey("scheduledPayments"))) || []; } catch (e) {}
 
     var today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -1129,3 +1715,771 @@ function showConfirmModal(message, onConfirm) {
 
     modal.show();
 }
+
+
+// =========================================
+// PAYMENT RECEIPT MODAL
+// =========================================
+
+function openPaymentReceipt(paymentId) {
+    // Find payment from localStorage
+    var payments = [];
+    try { payments = JSON.parse(localStorage.getItem(userKey("scheduledPayments"))) || []; } catch (e) {}
+
+    var payment = payments.find(function (p) { return p.id === paymentId; });
+    if (!payment) return;
+
+    var status = payment.status || "Upcoming";
+
+    // ---- Status banner ----
+    var banner   = document.getElementById("pmtStatusBanner");
+    var iconEl   = document.getElementById("pmtStatusIcon");
+    var textEl   = document.getElementById("pmtStatusText");
+
+    if (banner && iconEl && textEl) {
+        banner.className = "pmt-receipt-status-banner";
+        if (status === "Completed") {
+            banner.classList.add("completed");
+            iconEl.className = "bi bi-check-circle-fill";
+            textEl.textContent = "Payment Completed";
+        } else if (status === "Pending") {
+            banner.classList.add("pending");
+            iconEl.className = "bi bi-clock-fill";
+            textEl.textContent = "Pending Verification";
+        } else {
+            banner.classList.add("upcoming");
+            iconEl.className = "bi bi-calendar-event-fill";
+            textEl.textContent = "Upcoming Payment";
+        }
+    }
+
+    // ---- Reference (header + detail) ----
+    var refEl       = document.getElementById("pmt-receipt-ref");
+    var refDetailEl = document.getElementById("pmt-ref-detail");
+    if (refEl)       refEl.textContent       = payment.id || "—";
+    if (refDetailEl) refDetailEl.textContent = payment.id || "—";
+
+    // ---- Amount ----
+    var amountEl = document.getElementById("pmtReceiptAmount");
+    if (amountEl) {
+        amountEl.textContent = "₦" + Number(payment.amount || 0).toLocaleString("en-NG");
+    }
+
+    // ---- Payment name ----
+    var nameEl = document.getElementById("pmt-payment-name");
+    if (nameEl) nameEl.textContent = payment.payment || "Scheduled Contribution";
+
+    // ---- Due date ----
+    var dueDateEl = document.getElementById("pmt-due-date");
+    if (dueDateEl) dueDateEl.textContent = formatUserDate(payment.date);
+
+    // ---- Paid On (only show if paid) ----
+    var paidAtRow = document.getElementById("pmt-paid-at-row");
+    var paidAtEl  = document.getElementById("pmt-paid-at");
+    if (payment.paidAt) {
+        var paidDate = new Date(payment.paidAt);
+        var paidStr  = paidDate.toLocaleDateString("en-GB", {
+            day: "2-digit", month: "long", year: "numeric"
+        }) + " at " + paidDate.toLocaleTimeString("en-GB", {
+            hour: "2-digit", minute: "2-digit"
+        });
+        if (paidAtEl)  paidAtEl.textContent = paidStr;
+        if (paidAtRow) paidAtRow.style.display = "";
+    } else {
+        if (paidAtRow) paidAtRow.style.display = "none";
+    }
+
+    // ---- Payment Method (only show if set) ----
+    var methodRow = document.getElementById("pmt-method-row");
+    var methodEl  = document.getElementById("pmt-method");
+    if (payment.paymentMethod) {
+        if (methodEl)  methodEl.textContent = payment.paymentMethod;
+        if (methodRow) methodRow.style.display = "";
+    } else {
+        if (methodRow) methodRow.style.display = "none";
+    }
+
+    // ---- Card details (only show for ATM Card with stored card info) ----
+    var cardRow = document.getElementById("pmt-card-row");
+    var cardEl  = document.getElementById("pmt-card-detail");
+    if (payment.paymentMethod === "ATM Card" && (payment.cardType || payment.cardLast)) {
+        var cardStr = (payment.cardType || "") +
+            (payment.cardLast ? "  ••••  " + payment.cardLast : "");
+        if (cardEl)  cardEl.textContent = cardStr.trim();
+        if (cardRow) cardRow.style.display = "";
+    } else {
+        if (cardRow) cardRow.style.display = "none";
+    }
+
+    // ---- Note (only show if set) ----
+    var noteRow = document.getElementById("pmt-note-row");
+    var noteEl  = document.getElementById("pmt-note");
+    if (payment.paymentNote || payment.note) {
+        if (noteEl)  noteEl.textContent = payment.paymentNote || payment.note;
+        if (noteRow) noteRow.style.display = "";
+    } else {
+        if (noteRow) noteRow.style.display = "none";
+    }
+
+    // ---- Status detail ----
+    var statusDetailEl = document.getElementById("pmt-status-detail");
+    if (statusDetailEl) statusDetailEl.textContent = status;
+
+    // ---- Generated timestamp ----
+    var generatedEl = document.getElementById("pmt-receipt-generated");
+    if (generatedEl) {
+        generatedEl.textContent = "Printed: " + new Date().toLocaleDateString("en-GB", {
+            day: "2-digit", month: "short", year: "numeric"
+        });
+    }
+
+    // ---- Wire print button ----
+    var printBtn = document.getElementById("printPaymentReceiptBtn");
+    if (printBtn) {
+        // Remove any previous listener to avoid stacking
+        var newBtn = printBtn.cloneNode(true);
+        printBtn.parentNode.replaceChild(newBtn, printBtn);
+
+        newBtn.addEventListener("click", function () {
+            var payment = payments.find(function (p) { return p.id === paymentId; });
+            if (!payment) return;
+
+            var status    = payment.status || "Upcoming";
+            var isDark    = document.body.classList.contains("dark");
+
+            // Status colour map
+            var statusColours = {
+                "Completed": { bg: "#f0fdf4", color: "#16a34a", border: "#bbf7d0", icon: "✓" },
+                "Pending":   { bg: "#fff7ed", color: "#d97706", border: "#fed7aa", icon: "⏳" },
+                "Upcoming":  { bg: "#eff6ff", color: "#2563eb", border: "#bfdbfe", icon: "📅" }
+            };
+            var sc = statusColours[status] || statusColours["Upcoming"];
+
+            // Build optional rows
+            function optRow(label, value) {
+                if (!value) return "";
+                return '<tr>' +
+                    '<td style="padding:10px 0;color:#6b7280;font-size:13px;border-bottom:1px solid #f1f5f9;width:45%;">' + label + '</td>' +
+                    '<td style="padding:10px 0;font-weight:600;font-size:13px;border-bottom:1px solid #f1f5f9;text-align:right;">' + value + '</td>' +
+                '</tr>';
+            }
+
+            var paidAtStr = "";
+            if (payment.paidAt) {
+                var pd = new Date(payment.paidAt);
+                paidAtStr = pd.toLocaleDateString("en-GB", { day: "2-digit", month: "long", year: "numeric" }) +
+                    " at " + pd.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+            }
+
+            var cardStr = "";
+            if (payment.paymentMethod === "ATM Card" && (payment.cardType || payment.cardLast)) {
+                cardStr = (payment.cardType || "") + (payment.cardLast ? "  ••••  " + payment.cardLast : "");
+            }
+
+            var generatedStr = new Date().toLocaleDateString("en-GB", {
+                day: "2-digit", month: "short", year: "numeric"
+            });
+
+            var html = '<!DOCTYPE html><html lang="en"><head>' +
+                '<meta charset="UTF-8">' +
+                '<title>Payment Receipt — ' + (payment.id || "") + '</title>' +
+                '<style>' +
+                    '* { box-sizing: border-box; margin: 0; padding: 0; }' +
+                    'body { font-family: Arial, sans-serif; background: #fff; color: #172033; }' +
+                    '.receipt { max-width: 460px; margin: 30px auto; border: 1px solid #e1e6ef; border-radius: 14px; overflow: hidden; box-shadow: 0 4px 24px rgba(0,0,0,.10); }' +
+                    '.receipt-header { background: linear-gradient(135deg,#0b2d89,#1a4fc4); color:#fff; padding:18px 22px; display:flex; align-items:center; gap:12px; }' +
+                    '.receipt-header-icon { width:40px; height:40px; border-radius:10px; background:rgba(255,255,255,.15); display:flex; align-items:center; justify-content:center; font-size:20px; flex-shrink:0; }' +
+                    '.receipt-header h2 { font-size:15px; font-weight:700; margin:0; }' +
+                    '.receipt-header small { font-size:11px; opacity:.7; font-family:monospace; }' +
+                    '.status-banner { display:flex; align-items:center; justify-content:center; gap:8px; padding:11px 20px; font-size:13px; font-weight:700; background:' + sc.bg + '; color:' + sc.color + '; border-bottom:1px solid ' + sc.border + '; }' +
+                    '.brand { text-align:center; padding:16px 20px 4px; font-size:13px; font-weight:700; color:#0b2d89; letter-spacing:.06em; text-transform:uppercase; }' +
+                    '.amount-wrap { text-align:center; padding:8px 20px 16px; }' +
+                    '.amount-label { font-size:11px; color:#9ca3af; text-transform:uppercase; letter-spacing:.06em; margin-bottom:4px; }' +
+                    '.amount { font-size:34px; font-weight:900; color:#172033; }' +
+                    '.tear { border:none; border-top:2px dashed #d1d9e6; margin:0 20px 14px; }' +
+                    '.details { padding:0 20px; background:#fff; }' +
+                    '.details table { width:100%; border-collapse:collapse; }' +
+                    '.footer { display:flex; justify-content:space-between; padding:12px 20px 18px; font-size:11px; color:#9ca3af; background:#fff; margin-top:4px; }' +
+                    '@media print { body { -webkit-print-color-adjust:exact; print-color-adjust:exact; } .receipt { box-shadow:none; border:1px solid #ccc; } }' +
+                '</style>' +
+                '</head><body>' +
+                '<div class="receipt">' +
+                    '<div class="receipt-header">' +
+                        '<div class="receipt-header-icon">🧾</div>' +
+                        '<div><h2>Payment Receipt</h2><small>' + (payment.id || "") + '</small></div>' +
+                    '</div>' +
+                    '<div class="status-banner">' + sc.icon + '&nbsp;' + status + '</div>' +
+                    '<div class="brand">🐷 AJO Savings</div>' +
+                    '<div class="amount-wrap">' +
+                        '<div class="amount-label">Payment Amount</div>' +
+                        '<div class="amount">₦' + Number(payment.amount || 0).toLocaleString("en-NG") + '</div>' +
+                    '</div>' +
+                    '<hr class="tear">' +
+                    '<div class="details"><table>' +
+                        optRow("Reference",      payment.id || "—") +
+                        optRow("Payment",        payment.payment || "Scheduled Contribution") +
+                        optRow("Due Date",       payment.date ? new Date(payment.date + "T00:00:00").toLocaleDateString("en-GB", { day: "2-digit", month: "long", year: "numeric" }) : "—") +
+                        optRow("Paid On",        paidAtStr) +
+                        optRow("Method",         payment.paymentMethod || "") +
+                        optRow("Card",           cardStr) +
+                        optRow("Note",           payment.paymentNote || payment.note || "") +
+                        optRow("Status",         status) +
+                    '</table></div>' +
+                    '<hr class="tear" style="margin-top:14px;">' +
+                    '<div class="footer"><span>Printed: ' + generatedStr + '</span><span>AJO Savings Group</span></div>' +
+                '</div>' +
+                '<script>window.onload=function(){window.print();window.onafterprint=function(){window.close();};};<\/script>' +
+                '</body></html>';
+
+            var win = window.open("", "_blank", "width=560,height=750");
+            if (win) {
+                win.document.write(html);
+                win.document.close();
+            }
+        });
+    }
+
+    // ---- Open modal ----
+    var modalEl = document.getElementById("paymentReceiptModal");
+    if (modalEl) bootstrap.Modal.getOrCreateInstance(modalEl).show();
+}
+
+
+// =========================================
+// ACTIVITY REPORT MODAL
+// =========================================
+
+function openActivityReport() {
+    var data    = getContribData();
+    var user    = getStoredUser();
+    var history = data.history.slice().reverse(); // newest first
+
+    // ---- Subtitle ----
+    var subtitleEl = document.getElementById("reportSubtitle");
+    if (subtitleEl) {
+        subtitleEl.textContent = (user.name || "Member") + "  ·  " +
+            history.length + " entr" + (history.length !== 1 ? "ies" : "y");
+    }
+
+    // ---- Hide stat cards, goal section, chart section ----
+    var statsEl     = document.getElementById("reportStats");
+    var goalSection = document.getElementById("reportGoalSection");
+    var chartWrap   = document.getElementById("reportChartWrap");
+
+    if (statsEl)     statsEl.style.display     = "none";
+    if (goalSection) goalSection.style.display  = "none";
+
+    // Hide the chart's parent section (the wrapping .report-section div)
+    if (chartWrap) {
+        var chartSection = chartWrap.closest(".report-section");
+        if (chartSection) chartSection.style.display = "none";
+    }
+
+    // ---- Full activity table ----
+    var tbody   = document.getElementById("reportTableBody");
+    var emptyEl = document.getElementById("reportTableEmpty");
+    var tableEl = document.getElementById("reportTable");
+
+    if (tbody) {
+        tbody.innerHTML = "";
+
+        if (!history.length) {
+            if (tableEl) tableEl.style.display = "none";
+            if (emptyEl) emptyEl.classList.remove("d-none");
+        } else {
+            if (tableEl) tableEl.style.display = "";
+            if (emptyEl) emptyEl.classList.add("d-none");
+
+            history.forEach(function (entry, idx) {
+                var isContrib   = entry.type === "contribute";
+                var badgeClass  = isContrib ? "contribute" : "withdraw";
+                var badgeIcon   = isContrib ? "bi-arrow-down-circle-fill" : "bi-arrow-up-circle-fill";
+                var badgeLabel  = isContrib ? "Contribution" : "Withdrawal";
+                var amountSign  = isContrib ? "+" : "−";
+                var amountColor = isContrib ? "#16a34a" : "#dc2626";
+
+                var dateObj = new Date(entry.date);
+                var dateStr = dateObj.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+                var timeStr = dateObj.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+
+                var tr = document.createElement("tr");
+                tr.innerHTML =
+                    '<td style="color:#9ca3af;font-size:12px;">' + (idx + 1) + '</td>' +
+                    '<td>' +
+                        '<span class="contrib-type-badge ' + badgeClass + '">' +
+                            '<i class="bi ' + badgeIcon + '"></i> ' + badgeLabel +
+                        '</span>' +
+                    '</td>' +
+                    '<td><strong style="color:' + amountColor + ';">' +
+                        amountSign + ' ₦' + entry.amount.toLocaleString("en-NG") +
+                    '</strong></td>' +
+                    '<td style="color:#6b7280;font-size:12px;">' + escapeHtml(entry.note || "—") + '</td>' +
+                    '<td style="font-size:12px;white-space:nowrap;">' +
+                        dateStr + '<br><small style="color:#9ca3af;">' + timeStr + '</small>' +
+                    '</td>' +
+                    '<td><strong>₦' + entry.balanceAfter.toLocaleString("en-NG") + '</strong></td>';
+                tbody.appendChild(tr);
+            });
+        }
+    }
+
+    // ---- Footer timestamp ----
+    var footerEl = document.getElementById("reportGeneratedAt");
+    if (footerEl) {
+        footerEl.textContent = "Generated: " + new Date().toLocaleString("en-GB", {
+            day: "2-digit", month: "short", year: "numeric",
+            hour: "2-digit", minute: "2-digit"
+        });
+    }
+
+    // ---- Open modal ----
+    var modalEl = document.getElementById("activityReportModal");
+    if (modalEl) bootstrap.Modal.getOrCreateInstance(modalEl).show();
+}
+
+// Helper — build a stat card HTML string
+function buildReportStat(iconClass, icon, label, value, sub) {
+    return '<div class="report-stat-card">' +
+        '<div class="report-stat-icon ' + iconClass + '">' +
+            '<i class="bi ' + icon + '"></i>' +
+        '</div>' +
+        '<div class="report-stat-label">' + label + '</div>' +
+        '<div class="report-stat-value">' + value + '</div>' +
+        (sub ? '<div class="report-stat-sub">' + sub + '</div>' : '') +
+    '</div>';
+}
+
+// Helper — goal percentage (capped at 100)
+function goalPct(balance, goal) {
+    if (!goal || goal <= 0) return 0;
+    return Math.min(100, Math.round((balance / goal) * 100));
+}
+
+// Wire up report button and print button
+document.addEventListener("DOMContentLoaded", function () {
+    var reportBtn = document.getElementById("activityReportBtn");
+    if (reportBtn) {
+        reportBtn.addEventListener("click", openActivityReport);
+    }
+
+    var printBtn = document.getElementById("printReportBtn");
+    if (printBtn) {
+        printBtn.addEventListener("click", function () { window.print(); });
+    }
+});
+
+
+// =========================================
+// CONTRIBUTION RECEIPT HISTORY MODAL
+// =========================================
+
+function openContribHistory() {
+    var data     = getContribData();
+    var history  = data.history.slice().reverse(); // newest first
+    var contribs = history.filter(function (e) { return e.type === "contribute"; });
+
+    var listEl   = document.getElementById("contribReceiptList");
+    var countEl  = document.getElementById("contribReceiptCount");
+
+    if (!listEl) return;
+
+    // Update subtitle
+    if (countEl) {
+        countEl.textContent = contribs.length + " contribution" +
+            (contribs.length !== 1 ? "s" : "") + " on record";
+    }
+
+    // Empty state
+    if (!contribs.length) {
+        listEl.innerHTML =
+            '<div class="receipt-empty">' +
+                '<i class="bi bi-receipt"></i>' +
+                '<p>No contributions recorded yet.</p>' +
+            '</div>';
+    } else {
+        listEl.innerHTML = "";
+
+        contribs.forEach(function (entry, idx) {
+            // Generate a stable receipt reference from the entry id or a fallback
+            var ref = entry.id
+                ? "RCP-" + entry.id.replace("C-", "")
+                : "RCP-" + (Date.now() - idx * 1000);
+
+            var dateObj  = new Date(entry.date);
+            var dateStr  = dateObj.toLocaleDateString("en-GB", {
+                day: "2-digit", month: "long", year: "numeric"
+            });
+            var timeStr  = dateObj.toLocaleTimeString("en-GB", {
+                hour: "2-digit", minute: "2-digit", second: "2-digit"
+            });
+
+            var amtStr   = "₦" + entry.amount.toLocaleString("en-NG");
+            var balStr   = "₦" + entry.balanceAfter.toLocaleString("en-NG");
+            var noteStr  = entry.note || "—";
+
+            var card = document.createElement("div");
+            card.className = "receipt-card";
+            card.innerHTML =
+                '<div class="receipt-card-stripe"></div>' +
+                '<div class="receipt-card-body">' +
+
+                    // Top: badge + amount
+                    '<div class="receipt-card-top">' +
+                        '<span class="receipt-type-badge contribute">' +
+                            '<i class="bi bi-arrow-up-circle-fill"></i> Contribution' +
+                        '</span>' +
+                        '<span class="receipt-amount contribute">' + amtStr + '</span>' +
+                    '</div>' +
+
+                    '<hr class="receipt-divider">' +
+
+                    // Detail grid
+                    '<div class="receipt-details">' +
+
+                        '<div class="receipt-detail-item">' +
+                            '<span class="receipt-detail-label">Receipt Ref</span>' +
+                            '<span class="receipt-detail-value" style="font-family:monospace;">' +
+                                escapeHtml(ref) +
+                            '</span>' +
+                        '</div>' +
+
+                        '<div class="receipt-detail-item">' +
+                            '<span class="receipt-detail-label">Balance After</span>' +
+                            '<span class="receipt-detail-value" style="color:#0b2d89;">' +
+                                balStr +
+                            '</span>' +
+                        '</div>' +
+
+                        '<div class="receipt-detail-item">' +
+                            '<span class="receipt-detail-label">Date</span>' +
+                            '<span class="receipt-detail-value">' + dateStr + '</span>' +
+                        '</div>' +
+
+                        '<div class="receipt-detail-item">' +
+                            '<span class="receipt-detail-label">Time</span>' +
+                            '<span class="receipt-detail-value">' + timeStr + '</span>' +
+                        '</div>' +
+
+                        '<div class="receipt-detail-item receipt-note-row">' +
+                            '<span class="receipt-detail-label">Note</span>' +
+                            '<span class="receipt-detail-value" style="font-weight:400;color:#6b7280;">' +
+                                escapeHtml(noteStr) +
+                            '</span>' +
+                        '</div>' +
+
+                    '</div>' +
+                '</div>';
+
+            listEl.appendChild(card);
+        });
+    }
+
+    // Open the modal
+    var modalEl = document.getElementById("contribHistoryModal");
+    if (modalEl) {
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    }
+}
+
+// Wire up the View All button once DOM is ready
+document.addEventListener("DOMContentLoaded", function () {
+    var btn = document.getElementById("viewAllContribsBtn");
+    if (btn) {
+        btn.addEventListener("click", openContribHistory);
+    }
+});
+
+
+// =========================================
+// NOTIFICATION SYSTEM
+// =========================================
+
+// ---- Storage helpers ----
+
+function getNotifPrefs() {
+    var base = "notifPrefs";
+    var key  = userKey(base);
+    try {
+        return JSON.parse(localStorage.getItem(key)) || {
+            paymentDue:      true,
+            contribution:    true,
+            paymentRecorded: true,
+            goalReached:     true,
+            daysBefore:      7
+        };
+    } catch (e) {
+        return { paymentDue: true, contribution: true, paymentRecorded: true, goalReached: true, daysBefore: 7 };
+    }
+}
+
+function getStoredNotifs() {
+    try {
+        return JSON.parse(localStorage.getItem(userKey("notifList"))) || [];
+    } catch (e) { return []; }
+}
+
+function saveNotifs(list) {
+    localStorage.setItem(userKey("notifList"), JSON.stringify(list));
+}
+
+// ---- Add a notification (avoids exact duplicates on same day) ----
+
+function addNotif(type, title, message) {
+    var list  = getStoredNotifs();
+    var today = new Date().toISOString().slice(0, 10);
+
+    // Deduplicate: same type+title on the same calendar day = skip
+    var duplicate = list.find(function (n) {
+        return n.type === type &&
+               n.title === title &&
+               n.createdAt.slice(0, 10) === today;
+    });
+    if (duplicate) return;
+
+    list.unshift({
+        id:        "N-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+        type:      type,       // "due" | "paid" | "contrib" | "goal" | "info"
+        title:     title,
+        message:   message,
+        createdAt: new Date().toISOString(),
+        read:      false
+    });
+
+    // Keep at most 50 notifications
+    if (list.length > 50) list = list.slice(0, 50);
+
+    saveNotifs(list);
+}
+
+// ---- Render the panel ----
+
+function renderNotifPanel() {
+    var list      = getStoredNotifs();
+    var listEl    = document.getElementById("notifList");
+    var emptyEl   = document.getElementById("notifEmpty");
+    var badgeEl   = document.getElementById("notifBadge");
+
+    if (!listEl) return;
+
+    // Count unread
+    var unread = list.filter(function (n) { return !n.read; }).length;
+
+    if (badgeEl) {
+        badgeEl.textContent  = unread > 9 ? "9+" : String(unread);
+        badgeEl.style.display = unread > 0 ? "block" : "none";
+    }
+
+    // Clear existing items (keep empty placeholder)
+    Array.from(listEl.querySelectorAll(".notif-item")).forEach(function (el) {
+        el.remove();
+    });
+
+    if (!list.length) {
+        if (emptyEl) emptyEl.style.display = "flex";
+        return;
+    }
+
+    if (emptyEl) emptyEl.style.display = "none";
+
+    var iconMap = {
+        due:    { cls: "due",    icon: "bi-calendar-event-fill" },
+        paid:   { cls: "paid",   icon: "bi-check-circle-fill"   },
+        contrib:{ cls: "contrib",icon: "bi-cash-stack"          },
+        goal:   { cls: "goal",   icon: "bi-trophy-fill"         },
+        info:   { cls: "info",   icon: "bi-info-circle-fill"    }
+    };
+
+    list.forEach(function (notif) {
+        var cfg      = iconMap[notif.type] || iconMap.info;
+        var timeAgo  = formatTimeAgo(notif.createdAt);
+
+        var item = document.createElement("div");
+        item.className = "notif-item" + (notif.read ? "" : " unread");
+        item.dataset.id = notif.id;
+
+        item.innerHTML =
+            '<div class="notif-item-icon ' + cfg.cls + '">' +
+                '<i class="bi ' + cfg.icon + '"></i>' +
+            '</div>' +
+            '<div class="notif-item-body">' +
+                '<p class="notif-item-title">' + escapeHtml(notif.title) + '</p>' +
+                '<p class="notif-item-msg">'   + escapeHtml(notif.message) + '</p>' +
+            '</div>' +
+            '<span class="notif-item-time">' + timeAgo + '</span>';
+
+        // Mark as read on click
+        item.addEventListener("click", function () {
+            markNotifRead(notif.id);
+        });
+
+        listEl.appendChild(item);
+    });
+}
+
+// ---- Mark one notification as read ----
+
+function markNotifRead(id) {
+    var list = getStoredNotifs();
+    list.forEach(function (n) {
+        if (n.id === id) n.read = true;
+    });
+    saveNotifs(list);
+    renderNotifPanel();
+}
+
+// ---- Mark all as read ----
+
+function markAllNotifsRead() {
+    var list = getStoredNotifs();
+    list.forEach(function (n) { n.read = true; });
+    saveNotifs(list);
+    renderNotifPanel();
+}
+
+// ---- Clear all ----
+
+function clearAllNotifs() {
+    saveNotifs([]);
+    renderNotifPanel();
+}
+
+// ---- Time-ago helper ----
+
+function formatTimeAgo(isoString) {
+    var diff = Math.floor((Date.now() - new Date(isoString).getTime()) / 1000);
+    if (diff < 60)      return "Just now";
+    if (diff < 3600)    return Math.floor(diff / 60) + "m ago";
+    if (diff < 86400)   return Math.floor(diff / 3600) + "h ago";
+    return Math.floor(diff / 86400) + "d ago";
+}
+
+// ---- HTML escape ----
+
+function escapeHtml(str) {
+    return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+}
+
+// ---- Check due payments and generate notifications ----
+
+function checkPaymentNotifications() {
+    var prefs = getNotifPrefs();
+    if (!prefs.paymentDue) return;
+
+    var payments = [];
+    try { payments = JSON.parse(localStorage.getItem(userKey("scheduledPayments"))) || []; } catch (e) {}
+
+    var today = new Date();
+    today.setHours(0, 0, 0, 0);
+    var threshold = prefs.daysBefore || 7;
+
+    payments.forEach(function (p) {
+        if (p.status === "Completed") return;
+        if (!p.date) return;
+
+        var due  = new Date(p.date + "T00:00:00");
+        due.setHours(0, 0, 0, 0);
+        var daysLeft = Math.round((due - today) / 86400000);
+
+        if (daysLeft < 0) {
+            // Overdue
+            addNotif(
+                "due",
+                "Payment Overdue",
+                (p.payment || "A payment") + " was due " + Math.abs(daysLeft) +
+                    " day" + (Math.abs(daysLeft) !== 1 ? "s" : "") + " ago — ₦" +
+                    Number(p.amount || 0).toLocaleString("en-NG") + "."
+            );
+        } else if (daysLeft === 0) {
+            addNotif(
+                "due",
+                "Payment Due Today",
+                (p.payment || "A payment") + " of ₦" +
+                    Number(p.amount || 0).toLocaleString("en-NG") + " is due today."
+            );
+        } else if (daysLeft <= threshold) {
+            addNotif(
+                "due",
+                "Upcoming Payment",
+                (p.payment || "A payment") + " of ₦" +
+                    Number(p.amount || 0).toLocaleString("en-NG") +
+                    " is due in " + daysLeft + " day" + (daysLeft !== 1 ? "s" : "") + "."
+            );
+        }
+    });
+}
+
+// ---- Check goal and generate notification ----
+
+function checkGoalNotification() {
+    var prefs = getNotifPrefs();
+    if (!prefs.goalReached) return;
+
+    var data = getContribData();
+    if (!data.goal || data.goal <= 0) return;
+
+    var balance = getContribBalance(data);
+    if (balance >= data.goal) {
+        addNotif(
+            "goal",
+            "Savings Goal Reached! 🎉",
+            "You have reached your savings goal of ₦" +
+                data.goal.toLocaleString("en-NG") + ". Great work!"
+        );
+    }
+}
+
+// ---- Wire up bell button + panel toggle ----
+
+function initNotifBell() {
+    var bellBtn  = document.getElementById("notifBellBtn");
+    var panel    = document.getElementById("notifPanel");
+    var clearBtn = document.getElementById("notifClearBtn");
+
+    if (!bellBtn || !panel) return;
+
+    // Toggle panel open/closed
+    bellBtn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        var isOpen = panel.classList.contains("open");
+        panel.classList.toggle("open", !isOpen);
+
+        // Mark all as read when panel opens
+        if (!isOpen) {
+            markAllNotifsRead();
+        }
+    });
+
+    // Close panel when clicking outside
+    document.addEventListener("click", function (e) {
+        if (!panel.contains(e.target) && e.target !== bellBtn) {
+            panel.classList.remove("open");
+        }
+    });
+
+    // Clear all button
+    if (clearBtn) {
+        clearBtn.addEventListener("click", function (e) {
+            e.stopPropagation();
+            clearAllNotifs();
+        });
+    }
+}
+
+// ---- Bootstrap entry point ----
+// Called from DOMContentLoaded in the existing code block.
+
+document.addEventListener("DOMContentLoaded", function () {
+    // Run checks and build initial notifications
+    checkPaymentNotifications();
+    checkGoalNotification();
+
+    // Render the panel with whatever is stored
+    renderNotifPanel();
+
+    // Wire up the bell
+    initNotifBell();
+});

@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Profile | AJO SAVE Admin</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/dashboard.css" />
+  <link rel="stylesheet" href="./css/profiles.css" />
+  <script src="./js/data.js"></script>
+  <script src="./js/dashboard.js" defer></script>
+  <script src="./js/profiles.js" defer></script>
+</head>
+<body>
+<div class="wrapper">
+
+  <!-- ── Sidebar ── -->
+  <aside class="sidebar" id="sidebar">
+    <div class="logo"><i class="fa-solid fa-piggy-bank"></i><h2>AJO SAVE</h2></div>
+    <ul class="menu">
+      <li><a href="dashboard.html"><i class="fa-solid fa-house"></i><span>Dashboard</span></a></li>
+      <li><a href="member.html"><i class="fa-solid fa-users"></i><span>Members</span></a></li>
+      <li><a href="contributions.html"><i class="fa-solid fa-money-bill-wave"></i><span>Contributions</span></a></li>
+      <li><a href="payment.html"><i class="fa-solid fa-wallet"></i><span>Payments</span></a></li>
+      <li><a href="reports.html"><i class="fa-solid fa-chart-line"></i><span>Reports</span></a></li>
+      <li class="active"><a href="profile.html"><i class="fa-solid fa-user"></i><span>Profile</span></a></li>
+    </ul>
+    <div style="position:absolute;bottom:0;left:0;right:0;padding:16px;">
+      <button data-logout class="btn btn-outline-light w-100" style="border-radius:10px;">
+        <i class="fa-solid fa-right-from-bracket me-2"></i>Logout
+      </button>
+    </div>
+  </aside>
+
+  <!-- ── Main ── -->
+  <main class="main">
+    <header class="navbar">
+      <div class="left-nav">
+        <button id="menuBtn"><i class="fa-solid fa-bars"></i></button>
+        <h3>Profile</h3>
+      </div>
+      <div class="right-nav">
+        <button type="button" data-theme-toggle><i class="fa-solid fa-moon"></i></button>
+        <img src="https://i.pravatar.cc/100" alt="admin" id="adminNavAvatar" />
+      </div>
+    </header>
+
+    <section class="content">
+
+      <div class="page-title">
+        <div>
+          <h2>My Profile</h2>
+          <p>Manage your admin account information.</p>
+        </div>
+        <button data-logout class="btn btn-outline-danger">
+          <i class="fa-solid fa-right-from-bracket me-1"></i>Logout
+        </button>
+      </div>
+
+      <!-- Feedback alert -->
+      <div class="alert d-none" id="profileAlert"></div>
+
+      <div class="row g-4">
+
+        <!-- ── Left: avatar card ── -->
+        <div class="col-lg-4">
+          <div class="profile-card text-center">
+
+            <div style="position:relative;display:inline-block;margin-bottom:16px;">
+              <img src="https://i.pravatar.cc/200" alt="avatar"
+                   id="profileImage"
+                   style="width:120px;height:120px;border-radius:50%;object-fit:cover;border:4px solid #dbeafe;" />
+            </div>
+
+            <h3 id="profileName" style="font-size:20px;font-weight:700;margin:0;">Administrator</h3>
+            <p id="profileRole" style="color:#64748b;margin:4px 0 16px;">Administrator</p>
+
+            <hr />
+
+            <div class="profile-info text-start">
+              <div class="mb-2"><span class="text-muted" style="font-size:13px;">Email</span>
+                <div id="profileInfoEmail" style="font-weight:600;font-size:14px;">—</div>
+              </div>
+              <div class="mb-2"><span class="text-muted" style="font-size:13px;">Phone</span>
+                <div id="profileInfoPhone" style="font-weight:600;font-size:14px;">—</div>
+              </div>
+              <div><span class="text-muted" style="font-size:13px;">Status</span>
+                <div><span class="badge bg-success mt-1">Active</span></div>
+              </div>
+            </div>
+
+            <input type="file" id="avatarInput" accept="image/*" class="d-none" />
+            <button class="btn btn-primary w-100 mt-4" id="uploadAvatarBtn">
+              <i class="fa-solid fa-camera me-2"></i>Change Photo
+            </button>
+
+          </div>
+        </div>
+
+        <!-- ── Right: edit form ── -->
+        <div class="col-lg-8 d-flex flex-column gap-4">
+
+          <!-- Personal info -->
+          <div class="profile-details">
+            <h5 style="font-weight:700;margin-bottom:20px;">
+              <i class="fa-solid fa-user-pen me-2 text-primary"></i>Personal Information
+            </h5>
+            <div class="row g-3">
+              <div class="col-sm-6">
+                <label class="form-label fw-semibold">First Name</label>
+                <input type="text" class="form-control" id="editFirstName" placeholder="First name" />
+              </div>
+              <div class="col-sm-6">
+                <label class="form-label fw-semibold">Last Name</label>
+                <input type="text" class="form-control" id="editLastName" placeholder="Last name" />
+              </div>
+              <div class="col-sm-6">
+                <label class="form-label fw-semibold">Email Address</label>
+                <input type="email" class="form-control" id="editEmail" placeholder="admin@example.com" />
+              </div>
+              <div class="col-sm-6">
+                <label class="form-label fw-semibold">Phone Number</label>
+                <input type="tel" class="form-control" id="editPhone" placeholder="08012345678" />
+              </div>
+            </div>
+            <button class="btn btn-primary mt-4 px-5" id="saveProfileBtn">
+              <i class="fa-solid fa-floppy-disk me-2"></i>Save Changes
+            </button>
+          </div>
+
+          <!-- Change password -->
+          <div class="profile-details">
+            <h5 style="font-weight:700;margin-bottom:20px;">
+              <i class="fa-solid fa-lock me-2 text-warning"></i>Change Password
+            </h5>
+            <div class="row g-3">
+              <div class="col-12">
+                <label class="form-label fw-semibold">Current Password</label>
+                <div class="password-box">
+                  <input type="password" class="form-control" id="currentPwd" placeholder="Current password" />
+                  <i class="fa-solid fa-eye togglePassword"></i>
+                </div>
+              </div>
+              <div class="col-sm-6">
+                <label class="form-label fw-semibold">New Password</label>
+                <div class="password-box">
+                  <input type="password" class="form-control" id="newPwd" placeholder="Min 6 characters" />
+                  <i class="fa-solid fa-eye togglePassword"></i>
+                </div>
+              </div>
+              <div class="col-sm-6">
+                <label class="form-label fw-semibold">Confirm New Password</label>
+                <div class="password-box">
+                  <input type="password" class="form-control" id="confirmPwd" placeholder="Repeat new password" />
+                  <i class="fa-solid fa-eye togglePassword"></i>
+                </div>
+              </div>
+            </div>
+            <button class="btn btn-warning mt-4 px-5" id="changePwdBtn">
+              <i class="fa-solid fa-key me-2"></i>Update Password
+            </button>
+          </div>
+
+        </div>
+      </div>
+
+    </section>
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -15,7 +15,10 @@
     <title>AJO Savings — My Profile</title>
 
     <!-- Auth Guard -->
-    <script>(function(){if(!localStorage.getItem("user"))window.location.replace("../login.html");})()</script>
+    <script>(function(){
+        if(!localStorage.getItem("user"))window.location.replace("../login.html");
+        try{var u=JSON.parse(localStorage.getItem("user"))||{};var e=(u.email||"").toLowerCase().trim();var k=e?"darkMode_"+e:"darkMode";if(localStorage.getItem(k)==="true")document.body.classList.add("dark");}catch(e){}
+    })()</script>
 
 
     <!-- Bootstrap CSS -->
@@ -40,6 +43,9 @@
         rel="stylesheet"
         href="./profile.css"
     >
+
+    <!-- Dark mode -->
+    <link rel="stylesheet" href="../dark.css">
 
 </head>
 
@@ -350,19 +356,19 @@
 
 
 
-            <!-- Group -->
+            <!-- Member ID -->
 
             <div class="profile-detail-item">
 
                 <span>
 
-                    <i class="bi bi-people"></i>
+                    <i class="bi bi-person-badge"></i>
 
-                    Group
+                    Member ID
 
                 </span>
 
-                <strong id="profileGroup">
+                <strong id="profileMemberId">
                 </strong>
 
             </div>
@@ -510,23 +516,6 @@
 
     </div>
 
-
-    <div class="mb-3">
-
-        <label
-            class="form-label"
-            for="editGroup"
-        >
-            Group Name
-        </label>
-
-        <input
-            type="text"
-            class="form-control"
-            id="editGroup"
-        >
-
-    </div>
 
 
     <button
@@ -692,8 +681,8 @@
                             Member ID
                         </span>
 
-                        <strong>
-                            AJO-001
+                        <strong id="accountMemberId">
+                            —
                         </strong>
 
                     </div>
@@ -720,8 +709,8 @@
                             Joined
                         </span>
 
-                        <strong>
-                            May 2024
+                        <strong id="accountJoined">
+                            —
                         </strong>
 
                     </div>

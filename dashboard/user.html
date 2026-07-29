@@ -22,6 +22,9 @@
     <!-- Custom CSS -->
     <link rel="stylesheet" href="./user.css">
 
+    <!-- Dark mode -->
+    <link rel="stylesheet" href="../dark.css">
+
 </head>
 
 
@@ -267,6 +270,38 @@
     </div>
 
 
+    <!-- Notification Bell -->
+
+    <div class="notif-bell-wrap" id="notifBellWrap">
+
+        <button class="notif-bell-btn" id="notifBellBtn" type="button" aria-label="Notifications">
+            <i class="bi bi-bell-fill"></i>
+            <span class="notif-badge" id="notifBadge">0</span>
+        </button>
+
+        <!-- Dropdown Panel -->
+        <div class="notif-panel" id="notifPanel">
+
+            <div class="notif-panel-header">
+                <h6><i class="bi bi-bell-fill me-2"></i>Notifications</h6>
+                <button class="notif-clear-btn" id="notifClearBtn" type="button">
+                    Clear all
+                </button>
+            </div>
+
+            <div class="notif-list" id="notifList">
+                <!-- Populated by user.js -->
+                <div class="notif-empty" id="notifEmpty">
+                    <i class="bi bi-bell-slash"></i>
+                    <span>No notifications yet</span>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+
     <!-- User Profile -->
 
     <div class="user-profile">
@@ -507,11 +542,9 @@
 
                                     </div>
 
-                                    <a href="#" onclick="openTab('contributions'); return false;">
-
+                                    <button type="button" class="view-all-btn" id="viewAllContribsBtn">
                                         View All
-
-                                    </a>
+                                    </button>
 
                                 </div>
 
@@ -624,55 +657,81 @@
 
 
 
-                        <!-- Savings Group -->
+                        <!-- How to Navigate -->
 
                         <div class="col-lg-5">
 
                             <div class="dashboard-card">
-
 
                                 <div class="card-heading">
 
                                     <div>
 
                                         <h4>
-                                            My Savings Group
+                                            <i class="bi bi-compass me-2 text-primary"></i>How to Navigate
                                         </h4>
 
                                         <p>
-                                            Your current AJO group.
+                                            Quick guide to your dashboard.
                                         </p>
 
                                     </div>
 
                                 </div>
 
+                                <ul class="dash-guide-list">
 
-                                <div class="group-info">
-
-
-                                    <div class="group-icon">
-
-                                        <i class="bi bi-people-fill"></i>
-
-                                    </div>
-
-
-                                    <div>
-
-                                        <strong>
-                                            AJO Savings Group
-                                        </strong>
-
-                                        <span>
-                                            12 Members
+                                    <li>
+                                        <span class="dash-guide-icon" style="background:var(--primary-light,#eaf2ff);color:var(--primary,#0b2d89);">
+                                            <i class="bi bi-cash-stack"></i>
                                         </span>
+                                        <div>
+                                            <strong>My Contributions</strong>
+                                            <small>Set a savings goal and track progress.</small>
+                                        </div>
+                                    </li>
 
-                                    </div>
+                                    <li>
+                                        <span class="dash-guide-icon" style="background:#f0fdf4;color:#198754;">
+                                            <i class="bi bi-credit-card-fill"></i>
+                                        </span>
+                                        <div>
+                                            <strong>My Payments</strong>
+                                            <small>View and manage your payment history.</small>
+                                        </div>
+                                    </li>
 
+                                    <li>
+                                        <span class="dash-guide-icon" style="background:#fdf4ff;color:#7c3aed;">
+                                            <i class="bi bi-piggy-bank-fill"></i>
+                                        </span>
+                                        <div>
+                                            <strong>My Savings</strong>
+                                            <small>See your full savings summary and history.</small>
+                                        </div>
+                                    </li>
 
-                                </div>
+                                    <li>
+                                        <span class="dash-guide-icon" style="background:#fffbeb;color:#d97706;">
+                                            <i class="bi bi-calendar-event-fill"></i>
+                                        </span>
+                                        <div>
+                                            <strong>Payment Schedule</strong>
+                                            <small>Check upcoming AJO contribution dates.</small>
+                                        </div>
+                                    </li>
 
+                                    <li>
+                                        <span class="dash-guide-icon" style="background:#f0f9ff;color:#0ea5e9;">
+                                            <i class="bi bi-person-fill"></i>
+                                        </span>
+                                        <div>
+                                            <strong>My Profile</strong>
+                                            <small>Update your name, photo, and details.</small>
+                                        </div>
+                                    </li>
+
+                                </ul>
 
                             </div>
 
@@ -705,33 +764,123 @@
                     <div class="row g-4 mb-4">
 
 
-                        <!-- Goal Setter -->
-                        <div class="col-lg-5">
+                        <!-- Savings Plan -->
+                        <div class="col-lg-5" id="savingsPlanFormCol">
                             <div class="dashboard-card h-100">
 
                                 <div class="card-heading">
                                     <div>
-                                        <h4><i class="bi bi-bullseye me-2 text-primary"></i>Savings Goal</h4>
-                                        <p>Set the target amount you want to save.</p>
+                                        <h4><i class="bi bi-calculator me-2 text-primary"></i>Savings Plan</h4>
+                                        <p>Set your goal, duration, and payment schedule.</p>
                                     </div>
                                 </div>
 
-                                <div class="contrib-goal-form">
-                                    <label class="contrib-label" for="goalAmountInput">Target Amount (₦)</label>
-                                    <div class="contrib-input-row">
-                                        <div class="contrib-input-wrap">
-                                            <span class="contrib-prefix">₦</span>
-                                            <input type="number" id="goalAmountInput" class="contrib-input"
-                                                placeholder="e.g. 100,000" min="1">
-                                        </div>
-                                        <button class="contrib-set-btn" id="setGoalBtn" type="button">
-                                            Set Goal
-                                        </button>
+                                <!-- Plan alert feedback -->
+                                <div class="alert d-none mb-3" id="planAlert" role="alert"></div>
+
+                                <!-- ── Goal Amount ── -->
+                                <div class="plan-field">
+                                    <label class="contrib-label" for="goalAmountInput">
+                                        Savings Goal (₦) <span class="text-danger">*</span>
+                                    </label>
+                                    <div class="contrib-input-wrap">
+                                        <span class="contrib-prefix">₦</span>
+                                        <input type="number" id="goalAmountInput" class="contrib-input"
+                                            placeholder="e.g. 100,000" min="1">
                                     </div>
+                                </div>
+
+                                <!-- ── Duration ── -->
+                                <div class="plan-field">
+                                    <label class="contrib-label">
+                                        Duration <span class="text-danger">*</span>
+                                    </label>
+                                    <div class="plan-duration-row">
+                                        <input type="number" id="planDurationNum" class="contrib-input plan-duration-input"
+                                            placeholder="e.g. 6" min="1">
+                                        <select id="planDurationUnit" class="contrib-input plan-duration-unit">
+                                            <option value="days">Days</option>
+                                            <option value="weeks">Weeks</option>
+                                            <option value="months" selected>Months</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <!-- ── Frequency ── -->
+                                <div class="plan-field">
+                                    <label class="contrib-label" for="planFrequency">
+                                        Payment Frequency <span class="text-danger">*</span>
+                                    </label>
+                                    <select id="planFrequency" class="contrib-input" style="padding-left:14px;">
+                                        <option value="">Select frequency</option>
+                                        <option value="Daily">Daily</option>
+                                        <option value="Weekly">Weekly</option>
+                                        <option value="Fortnightly">Every 2 Weeks</option>
+                                        <option value="Monthly" selected>Monthly</option>
+                                    </select>
+                                </div>
+
+                                <!-- ── Start Date ── -->
+                                <div class="plan-field">
+                                    <label class="contrib-label" for="planStartDate">
+                                        Start Date <span class="text-danger">*</span>
+                                    </label>
+                                    <input type="date" id="planStartDate" class="contrib-input"
+                                        style="padding-left:14px;">
+                                </div>
+
+                                <!-- ── Live Preview ── -->
+                                <div class="plan-preview d-none" id="planPreview">
+                                    <div class="plan-preview-row">
+                                        <span>Per payment</span>
+                                        <strong id="planPerPayment">—</strong>
+                                    </div>
+                                    <div class="plan-preview-row">
+                                        <span>Total payments</span>
+                                        <strong id="planTotalPayments">—</strong>
+                                    </div>
+                                    <div class="plan-preview-row">
+                                        <span>First payment</span>
+                                        <strong id="planFirstDate">—</strong>
+                                    </div>
+                                    <div class="plan-preview-row" style="border-bottom:none;">
+                                        <span>Last payment</span>
+                                        <strong id="planLastDate">—</strong>
+                                    </div>
+                                </div>
+
+                                <!-- ── Activate Button ── -->
+                                <button class="plan-activate-btn" id="activatePlanBtn" type="button">
+                                    <i class="bi bi-lightning-charge-fill me-2"></i>Activate Plan
+                                </button>
+
+                            </div>
+                        </div>
+
+                        <!-- Active Plan Summary (shown after activation, replaces form) -->
+                        <div class="col-lg-5 d-none" id="activePlanSummaryCol">
+                            <div class="dashboard-card h-100">
+
+                                <div class="card-heading">
+                                    <div>
+                                        <h4><i class="bi bi-check-circle-fill me-2 text-success"></i>Active Savings Plan</h4>
+                                        <p id="activePlanSubtitle">Your plan is running.</p>
+                                    </div>
+                                    <button type="button" class="pmt-view-btn" id="editPlanBtn">
+                                        <i class="bi bi-pencil"></i> Edit
+                                    </button>
+                                </div>
+
+                                <!-- Plan alert feedback (shown on summary too) -->
+                                <div class="alert d-none mb-3" id="planAlertSummary" role="alert"></div>
+
+                                <!-- Summary rows -->
+                                <div class="active-plan-rows" id="activePlanRows">
+                                    <!-- Rendered by JS -->
                                 </div>
 
                                 <!-- Progress Section -->
-                                <div class="contrib-progress-section" id="contribProgressSection">
+                                <div class="contrib-progress-section" id="contribProgressSection" style="margin-top:16px;">
 
                                     <div class="contrib-progress-header">
                                         <span id="contribProgressLabel">Progress</span>
@@ -770,14 +919,15 @@
                                         <i class="bi bi-info-circle-fill"></i>
                                     </div>
                                     <p class="contrib-info-text">
-                                        To add a contribution: schedule a payment in
+                                        Want to save early? Use
                                         <a href="../dashboard/schedule.html" class="contrib-info-link">
                                             <i class="bi bi-calendar-plus"></i> Schedule Payment
-                                        </a>,
-                                        then mark it as paid in
+                                        </a>
+                                        then mark it paid in
                                         <a href="../payments/payments.html" class="contrib-info-link">
                                             <i class="bi bi-credit-card-fill"></i> My Payments
                                         </a>.
+                                        Your scheduled dues still stand on their original dates.
                                     </p>
                                 </div>
 
@@ -856,9 +1006,14 @@
                                 <h4><i class="bi bi-clock-history me-2 text-primary"></i>Activity History</h4>
                                 <p>All contributions and withdrawals over time.</p>
                             </div>
-                            <button class="contrib-clear-btn" id="clearHistoryBtn" type="button">
-                                <i class="bi bi-trash3"></i> Clear History
-                            </button>
+                            <div class="d-flex align-items-center gap-2">
+                                <button class="contrib-report-btn" id="activityReportBtn" type="button">
+                                    <i class="bi bi-file-earmark-bar-graph"></i> Report
+                                </button>
+                                <button class="contrib-clear-btn" id="clearHistoryBtn" type="button">
+                                    <i class="bi bi-trash3"></i> Clear History
+                                </button>
+                            </div>
                         </div>
 
                         <div class="table-responsive">
@@ -965,6 +1120,8 @@
                                         <th>Due Date</th>
 
                                         <th>Status</th>
+
+                                        <th></th>
 
                                     </tr>
 
@@ -1178,6 +1335,8 @@
                         Status
                     </th>
 
+                    <th></th>
+
                 </tr>
 
             </thead>
@@ -1212,6 +1371,361 @@
 
     </div>
 
+
+
+    <!-- =========================================
+         WITHDRAWAL METHOD MODAL
+    ========================================== -->
+
+    <div class="modal fade" id="withdrawMethodModal" tabindex="-1" aria-labelledby="withdrawMethodModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content wd-modal-content">
+
+                <!-- Header -->
+                <div class="modal-header wd-modal-header">
+                    <div class="wd-modal-title-wrap">
+                        <div class="wd-modal-icon">
+                            <i class="bi bi-cash-coin"></i>
+                        </div>
+                        <div>
+                            <h5 class="modal-title" id="withdrawMethodModalLabel">Withdrawal Request</h5>
+                            <small id="wdAmountLabel">—</small>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <!-- Body -->
+                <div class="modal-body wd-modal-body">
+
+                    <!-- Step 1: Choose method -->
+                    <div id="wdStep1">
+                        <p class="wd-step-title">How would you like to receive your money?</p>
+
+                        <!-- Over 50k warning -->
+                        <div class="alert alert-warning d-none mb-3" id="wdCashBlockedAlert">
+                            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                            Withdrawals above <strong>₦50,000</strong> cannot be processed as cash. Please select <strong>Bank Transfer</strong>.
+                        </div>
+
+                        <div class="wd-method-tiles">
+
+                            <button type="button" class="wd-method-tile" id="wdPickCash">
+                                <div class="wd-method-tile-icon cash">
+                                    <i class="bi bi-cash-stack"></i>
+                                </div>
+                                <div class="wd-method-tile-body">
+                                    <strong>Cash</strong>
+                                    <small>Receive cash physically from the AJO administrator.</small>
+                                </div>
+                                <i class="bi bi-chevron-right wd-tile-arrow"></i>
+                            </button>
+
+                            <button type="button" class="wd-method-tile" id="wdPickTransfer">
+                                <div class="wd-method-tile-icon transfer">
+                                    <i class="bi bi-bank2"></i>
+                                </div>
+                                <div class="wd-method-tile-body">
+                                    <strong>Bank Transfer</strong>
+                                    <small>Receive directly into your bank account.</small>
+                                </div>
+                                <i class="bi bi-chevron-right wd-tile-arrow"></i>
+                            </button>
+
+                        </div>
+                    </div>
+
+                    <!-- Step 2a: Cash confirmation -->
+                    <div id="wdStepCash" class="d-none">
+                        <button type="button" class="wd-back-btn" id="wdBackFromCash">
+                            <i class="bi bi-arrow-left"></i> Back
+                        </button>
+                        <div class="wd-cash-info" id="wdCashInfo">
+                            <!-- Populated by JS -->
+                        </div>
+                        <button type="button" class="plan-activate-btn mt-3" id="wdConfirmCash">
+                            <i class="bi bi-check-circle-fill me-2"></i>Confirm Cash Withdrawal
+                        </button>
+                    </div>
+
+                    <!-- Step 2b: Transfer form -->
+                    <div id="wdStepTransfer" class="d-none">
+                        <button type="button" class="wd-back-btn" id="wdBackFromTransfer">
+                            <i class="bi bi-arrow-left"></i> Back
+                        </button>
+                        <p class="wd-step-title mt-2">Enter your bank details</p>
+
+                        <div class="wd-form">
+                            <div class="mb-3">
+                                <label class="contrib-label" for="wdAccountName">Account Name <span class="text-danger">*</span></label>
+                                <input type="text" id="wdAccountName" class="form-control" placeholder="e.g. John Adewale Ojo">
+                            </div>
+                            <div class="mb-3">
+                                <label class="contrib-label" for="wdAccountNumber">Account Number <span class="text-danger">*</span></label>
+                                <input type="text" id="wdAccountNumber" class="form-control" placeholder="10-digit account number" maxlength="10" inputmode="numeric">
+                            </div>
+                            <div class="mb-3">
+                                <label class="contrib-label" for="wdBankName">Bank Name <span class="text-danger">*</span></label>
+                                <input type="text" id="wdBankName" class="form-control" placeholder="e.g. First Bank, GTBank">
+                            </div>
+                            <div class="mb-3">
+                                <label class="contrib-label" for="wdWhatsapp">
+                                    WhatsApp Number <span class="text-danger">*</span>
+                                    <span class="text-muted fw-normal ms-1" style="font-size:11px;">(for identity verification video call)</span>
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-whatsapp text-success"></i></span>
+                                    <input type="tel" id="wdWhatsapp" class="form-control" placeholder="e.g. 08012345678" inputmode="tel">
+                                </div>
+                                <div class="form-text">
+                                    <i class="bi bi-shield-check text-success me-1"></i>
+                                    We'll contact you on WhatsApp to confirm your identity before processing the transfer.
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="button" class="plan-activate-btn" id="wdConfirmTransfer">
+                            <i class="bi bi-send-fill me-2"></i>Submit Transfer Request
+                        </button>
+                    </div>
+
+                    <!-- Step 3: Success -->
+                    <div id="wdStepSuccess" class="d-none">
+                        <div class="wd-success">
+                            <div class="wd-success-icon" id="wdSuccessIcon">
+                                <i class="bi bi-check-circle-fill"></i>
+                            </div>
+                            <h5 id="wdSuccessTitle">Request Submitted</h5>
+                            <p id="wdSuccessMsg">—</p>
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+
+    <!-- =========================================
+         PAYMENT RECEIPT MODAL
+    ========================================== -->
+
+    <div class="modal fade" id="paymentReceiptModal" tabindex="-1" aria-labelledby="paymentReceiptModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" style="max-width:520px;">
+            <div class="modal-content pmt-receipt-content">
+
+                <!-- Header -->
+                <div class="modal-header pmt-receipt-header">
+                    <div class="pmt-receipt-header-left">
+                        <div class="pmt-receipt-header-icon">
+                            <i class="bi bi-receipt-cutoff"></i>
+                        </div>
+                        <div>
+                            <h5 class="modal-title" id="paymentReceiptModalLabel">Payment Receipt</h5>
+                            <small id="pmt-receipt-ref">—</small>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <button type="button" class="btn btn-sm pmt-receipt-print-btn" id="printPaymentReceiptBtn">
+                            <i class="bi bi-printer-fill me-1"></i>Print
+                        </button>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                </div>
+
+                <!-- Body -->
+                <div class="modal-body pmt-receipt-body" id="paymentReceiptBody">
+
+                    <!-- Status banner -->
+                    <div class="pmt-receipt-status-banner" id="pmtStatusBanner">
+                        <i class="bi" id="pmtStatusIcon"></i>
+                        <span id="pmtStatusText"></span>
+                    </div>
+
+                    <!-- AJO branding strip -->
+                    <div class="pmt-receipt-brand">
+                        <i class="bi bi-piggy-bank-fill"></i>
+                        <span>AJO Savings</span>
+                    </div>
+
+                    <!-- Amount -->
+                    <div class="pmt-receipt-amount-wrap">
+                        <div class="pmt-receipt-amount-label">Payment Amount</div>
+                        <div class="pmt-receipt-amount" id="pmtReceiptAmount">₦0</div>
+                    </div>
+
+                    <!-- Divider (dashed tear line) -->
+                    <div class="pmt-receipt-tear"></div>
+
+                    <!-- Detail rows -->
+                    <div class="pmt-receipt-details">
+
+                        <div class="pmt-receipt-row">
+                            <span>Reference</span>
+                            <strong id="pmt-ref-detail">—</strong>
+                        </div>
+
+                        <div class="pmt-receipt-row">
+                            <span>Payment</span>
+                            <strong id="pmt-payment-name">—</strong>
+                        </div>
+
+                        <div class="pmt-receipt-row">
+                            <span>Due Date</span>
+                            <strong id="pmt-due-date">—</strong>
+                        </div>
+
+                        <div class="pmt-receipt-row" id="pmt-paid-at-row">
+                            <span>Paid On</span>
+                            <strong id="pmt-paid-at">—</strong>
+                        </div>
+
+                        <div class="pmt-receipt-row" id="pmt-method-row">
+                            <span>Payment Method</span>
+                            <strong id="pmt-method">—</strong>
+                        </div>
+
+                        <div class="pmt-receipt-row" id="pmt-card-row">
+                            <span>Card</span>
+                            <strong id="pmt-card-detail">—</strong>
+                        </div>
+
+                        <div class="pmt-receipt-row" id="pmt-note-row">
+                            <span>Note</span>
+                            <strong id="pmt-note">—</strong>
+                        </div>
+
+                        <div class="pmt-receipt-row">
+                            <span>Status</span>
+                            <strong id="pmt-status-detail">—</strong>
+                        </div>
+
+                    </div>
+
+                    <!-- Dashed bottom tear -->
+                    <div class="pmt-receipt-tear"></div>
+
+                    <!-- Footer -->
+                    <div class="pmt-receipt-footer">
+                        <span id="pmt-receipt-generated">—</span>
+                        <span>AJO Savings Group</span>
+                    </div>
+
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+
+    <!-- =========================================
+         ACTIVITY REPORT MODAL
+    ========================================== -->
+
+    <div class="modal fade" id="activityReportModal" tabindex="-1" aria-labelledby="activityReportModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl">
+            <div class="modal-content report-modal-content">
+
+                <!-- Header -->
+                <div class="modal-header report-modal-header" id="reportPrintHeader">
+                    <div class="report-header-left">
+                        <div class="report-header-icon">
+                            <i class="bi bi-file-earmark-bar-graph-fill"></i>
+                        </div>
+                        <div>
+                            <h5 class="modal-title" id="activityReportModalLabel">Activity Report</h5>
+                            <small id="reportSubtitle">Loading...</small>
+                        </div>
+                    </div>
+                    <div class="report-header-actions">
+                        <button type="button" class="btn btn-sm report-print-btn" id="printReportBtn">
+                            <i class="bi bi-printer-fill me-1"></i> Print
+                        </button>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                </div>
+
+                <!-- Body -->
+                <div class="modal-body report-modal-body" id="reportModalBody">
+
+                    <!-- ── Full Activity Table ── -->
+                    <div class="report-section">
+                        <div class="report-section-title">
+                            <i class="bi bi-list-ul"></i> Full Activity Log
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table report-table" id="reportTable">
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Type</th>
+                                        <th>Amount</th>
+                                        <th>Note</th>
+                                        <th>Date & Time</th>
+                                        <th>Balance After</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="reportTableBody"></tbody>
+                            </table>
+                        </div>
+                        <div class="text-center py-4 d-none" id="reportTableEmpty">
+                            <i class="bi bi-journal-x fs-2 text-muted d-block mb-2"></i>
+                            <p class="text-muted mb-0" style="font-size:13px;">No activity recorded yet.</p>
+                        </div>
+                    </div>
+
+                    <!-- ── Report Footer ── -->
+                    <div class="report-footer" id="reportFooter">
+                        <span id="reportGeneratedAt"></span>
+                        <span>AJO Savings</span>
+                    </div>
+
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+
+    <!-- =========================================
+         CONTRIBUTION RECEIPT HISTORY MODAL
+    ========================================== -->
+
+    <div class="modal fade" id="contribHistoryModal" tabindex="-1" aria-labelledby="contribHistoryModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+            <div class="modal-content receipt-modal-content">
+
+                <!-- Header -->
+                <div class="modal-header receipt-modal-header">
+                    <div class="receipt-modal-title-wrap">
+                        <div class="receipt-modal-icon">
+                            <i class="bi bi-receipt-cutoff"></i>
+                        </div>
+                        <div>
+                            <h5 class="modal-title" id="contribHistoryModalLabel">Contribution History</h5>
+                            <small id="contribReceiptCount">Loading...</small>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <!-- Body -->
+                <div class="modal-body receipt-modal-body" id="contribReceiptList">
+                    <!-- Receipts rendered by JS -->
+                </div>
+
+                <!-- Footer -->
+                <div class="modal-footer receipt-modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-primary btn-sm" onclick="openTab('contributions'); document.getElementById('contribHistoryModal') && bootstrap.Modal.getInstance(document.getElementById('contribHistoryModal')) && bootstrap.Modal.getInstance(document.getElementById('contribHistoryModal')).hide();">
+                        <i class="bi bi-clock-history me-1"></i> Full Activity Log
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    </div>
 
 
     <!-- =========================================
@@ -1264,6 +1778,17 @@
             if (!localStorage.getItem("user")) {
                 window.location.replace("../login.html");
             }
+            // Apply dark mode instantly to avoid flash
+            (function () {
+                try {
+                    var u = JSON.parse(localStorage.getItem("user")) || {};
+                    var email = (u.email || "").toLowerCase().trim();
+                    var key = email ? "darkMode_" + email : "darkMode";
+                    if (localStorage.getItem(key) === "true") {
+                        document.body.classList.add("dark");
+                    }
+                } catch (e) {}
+            })();
         })();
     </script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js">

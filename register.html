@@ -611,16 +611,53 @@
 
         // --- Build user object ---
         const now = new Date();
+
+        // Generate unique member ID (AJO-001, AJO-002, …)
+        // Scan all existing accounts for the highest sequence number,
+        // then increment. The high-resolution timestamp suffix prevents
+        // two tabs registering at the same millisecond from colliding.
+        function generateMemberId(existingAccounts) {
+            let maxSeq = 0;
+            existingAccounts.forEach(function (a) {
+                if (a.memberId) {
+                    // memberId format: "AJO-001" or "AJO-001-<timestamp>"
+                    const parts = a.memberId.split("-");
+                    const seq = parseInt(parts[1], 10);
+                    if (!isNaN(seq) && seq > maxSeq) maxSeq = seq;
+                }
+            });
+            const next = maxSeq + 1;
+            const padded = String(next).padStart(3, "0");
+            // Append a timestamp fragment to guarantee uniqueness when two
+            // users register simultaneously — the UI strips it for display.
+            return "AJO-" + padded + "-" + Date.now();
+        }
+
+        // Friendly display: strip the timestamp suffix before showing
+        function memberIdDisplay(memberId) {
+            return memberId ? memberId.split("-").slice(0, 2).join("-") : "";
+        }
+
+        const rawMemberId = generateMemberId(accounts);
+
+        // Full human-readable date joined (e.g. "27 July 2026")
+        const dateJoined = now.toLocaleDateString("en-GB", {
+            day:   "numeric",
+            month: "long",
+            year:  "numeric"
+        });
+
         const newUser = {
-            email:       email,
-            password:    password,       // kept in accounts[] for login checks
-            name:        name,
-            phone:       phone,
-            group:       "AJO Savings Group",
-            memberSince: now.toLocaleString("en-GB", { month: "long", year: "numeric" }),
-            role:        "Savings Member",
-            avatar:      avatarBase64,   // base64 string or ""
-            createdAt:   now.toISOString()
+            email:        email,
+            password:     password,       // kept in accounts[] for login checks
+            name:         name,
+            phone:        phone,
+            group:        "AJO Savings Group",
+            memberId:     rawMemberId,    // raw (with timestamp) for uniqueness
+            memberSince:  dateJoined,     // full date: "27 July 2026"
+            role:         "Savings Member",
+            avatar:       avatarBase64,   // base64 string or ""
+            createdAt:    now.toISOString()
         };
 
         // --- Save to accounts list (includes password for login) ---

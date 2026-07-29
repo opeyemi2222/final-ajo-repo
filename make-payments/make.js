@@ -1,3 +1,15 @@
+// =========================================
+// USER KEY HELPER
+// =========================================
+
+function userKey(base) {
+    try {
+        var u = JSON.parse(localStorage.getItem("user")) || {};
+        var email = (u.email || "").toLowerCase().trim();
+        return email ? base + "_" + email : base;
+    } catch (e) { return base; }
+}
+
 document.addEventListener("DOMContentLoaded", function () {
 
 
@@ -37,6 +49,9 @@ document.addEventListener("DOMContentLoaded", function () {
     const transferInfo =
         document.getElementById("transferInfo");
 
+    const atmDetails =
+        document.getElementById("atmDetails");
+
     const makePaymentForm =
         document.getElementById("makePaymentForm");
 
@@ -47,7 +62,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     let scheduledPayments =
         JSON.parse(
-            localStorage.getItem("scheduledPayments")
+            localStorage.getItem(userKey("scheduledPayments"))
         ) || [];
 
 
@@ -135,51 +150,120 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
     // =================================
-    // PAYMENT METHOD
+    // PAYMENT METHOD — show/hide panels
     // =================================
 
     const paymentMethods =
-        document.querySelectorAll(
-            'input[name="paymentMethod"]'
-        );
+        document.querySelectorAll('input[name="paymentMethod"]');
+
+    paymentMethods.forEach(function (method) {
+        method.addEventListener("change", function () {
+
+            summaryMethod.textContent = this.value;
+
+            if (this.value === "ATM Card") {
+                if (atmDetails)   atmDetails.classList.remove("d-none");
+                if (transferInfo) transferInfo.classList.add("d-none");
+            } else if (this.value === "Bank Transfer") {
+                if (atmDetails)   atmDetails.classList.add("d-none");
+                if (transferInfo) transferInfo.classList.remove("d-none");
+            } else {
+                if (atmDetails)   atmDetails.classList.add("d-none");
+                if (transferInfo) transferInfo.classList.add("d-none");
+            }
+        });
+    });
 
 
-    paymentMethods.forEach(
-        method => {
+    // =================================
+    // CARD FORM — INTERACTIVITY
+    // =================================
 
-            method.addEventListener(
-                "change",
-                function () {
+    const cardNumber   = document.getElementById("cardNumber");
+    const cardName     = document.getElementById("cardName");
+    const cardExpiry   = document.getElementById("cardExpiry");
+    const cardCvv      = document.getElementById("cardCvv");
+    const cvvToggle    = document.getElementById("cvvToggle");
+    const cvvIcon      = document.getElementById("cvvToggleIcon");
 
+    const previewNumber = document.getElementById("previewNumber");
+    const previewName   = document.getElementById("previewName");
+    const previewExpiry = document.getElementById("previewExpiry");
+    const previewBrand  = document.getElementById("previewBrand");
+    const cardInlineBrand = document.getElementById("cardInlineBrand");
 
-                    summaryMethod.textContent =
-                        this.value;
+    // Detect card type from number prefix
+    function detectCardType(raw) {
+        if (/^4/.test(raw))               return "Visa";
+        if (/^5[1-5]/.test(raw))          return "Mastercard";
+        if (/^2(2[2-9][1-9]|[3-6]\d{2}|7[01]\d|720)/.test(raw)) return "Mastercard";
+        return "";
+    }
 
+    // Auto-format card number with spaces every 4 digits
+    if (cardNumber) {
+        cardNumber.addEventListener("input", function () {
+            var raw    = this.value.replace(/\D/g, "").slice(0, 16);
+            var spaced = raw.match(/.{1,4}/g);
+            this.value = spaced ? spaced.join(" ") : raw;
 
-                    // Show bank details
+            // Live preview
+            var display = raw.padEnd(16, "•").match(/.{1,4}/g).join(" ");
+            if (previewNumber) previewNumber.textContent = display;
 
-                    if (
-                        this.value ===
-                        "Bank Transfer"
-                    ) {
+            // Auto-detect card type
+            var type = detectCardType(raw);
+            if (previewBrand)    previewBrand.textContent    = type ? type.toUpperCase() : "";
+            if (cardInlineBrand) cardInlineBrand.textContent = type;
 
-                        transferInfo.classList.remove(
-                            "d-none"
-                        );
+            // Auto-select card type radio
+            if (type === "Visa") {
+                var v = document.getElementById("cardTypeVisa");
+                if (v) v.checked = true;
+            } else if (type === "Mastercard") {
+                var m = document.getElementById("cardTypeMc");
+                if (m) m.checked = true;
+            }
+        });
+    }
 
-                    } else {
+    // Live preview — cardholder name
+    if (cardName) {
+        cardName.addEventListener("input", function () {
+            if (previewName) {
+                previewName.textContent = this.value.toUpperCase() || "YOUR NAME";
+            }
+        });
+    }
 
-                        transferInfo.classList.add(
-                            "d-none"
-                        );
+    // Auto-format expiry MM / YY
+    if (cardExpiry) {
+        cardExpiry.addEventListener("input", function () {
+            var raw = this.value.replace(/\D/g, "").slice(0, 4);
+            if (raw.length >= 3) {
+                this.value = raw.slice(0, 2) + " / " + raw.slice(2);
+            } else if (raw.length === 2 && !this.value.includes("/")) {
+                this.value = raw + " / ";
+            } else {
+                this.value = raw;
+            }
+            if (previewExpiry) {
+                var display = raw.length >= 3
+                    ? raw.slice(0, 2) + "/" + raw.slice(2)
+                    : raw || "MM/YY";
+                previewExpiry.textContent = display;
+            }
+        });
+    }
 
-                    }
-
-                }
-            );
-
-        }
-    );
+    // CVV show/hide toggle
+    if (cvvToggle && cardCvv) {
+        cvvToggle.addEventListener("click", function () {
+            var show = cardCvv.type === "password";
+            cardCvv.type      = show ? "text" : "password";
+            cvvIcon.className = show ? "bi bi-eye-slash" : "bi bi-eye";
+        });
+    }
 
 
     // =================================
@@ -223,22 +307,59 @@ document.addEventListener("DOMContentLoaded", function () {
 
             }
 
+            // Validate card fields when ATM Card is chosen
+            if (selectedMethod.value === "ATM Card") {
+                var selectedCardType = document.querySelector('input[name="cardType"]:checked');
+                var cardNumberEl  = document.getElementById("cardNumber");
+                var cardNameEl    = document.getElementById("cardName");
+                var cardExpiryEl  = document.getElementById("cardExpiry");
+                var cardCvvEl     = document.getElementById("cardCvv");
+
+                if (!selectedCardType) {
+                    showAlert("Please select a card type — Visa or Mastercard.", "warning");
+                    return;
+                }
+                if (!cardNumberEl || cardNumberEl.value.replace(/\s/g, "").length < 16) {
+                    showAlert("Please enter a valid 16-digit card number.", "warning");
+                    return;
+                }
+                if (!cardNameEl || !cardNameEl.value.trim()) {
+                    showAlert("Please enter the cardholder name.", "warning");
+                    return;
+                }
+                if (!cardExpiryEl || cardExpiryEl.value.replace(/\D/g, "").length < 4) {
+                    showAlert("Please enter a valid expiry date (MM/YY).", "warning");
+                    return;
+                }
+                if (!cardCvvEl || cardCvvEl.value.trim().length < 3) {
+                    showAlert("Please enter a valid CVV (3 or 4 digits).", "warning");
+                    return;
+                }
+            }
+
 
             // =================================
             // UPDATE PAYMENT
             // =================================
 
-            payment.status =
-                "Pending";
+            payment.status        = "Pending";
+            payment.paymentMethod = selectedMethod.value;
+            payment.paymentNote   = paymentNote.value.trim();
+            payment.paidAt        = new Date().toISOString();
 
-            payment.paymentMethod =
-                selectedMethod.value;
-
-            payment.paymentNote =
-                paymentNote.value.trim();
-
-            payment.paidAt =
-                new Date().toISOString();
+            // Save card details if ATM Card (store only last 4 for security)
+            if (selectedMethod.value === "ATM Card") {
+                var ctEl  = document.querySelector('input[name="cardType"]:checked');
+                var cnEl  = document.getElementById("cardNumber");
+                var cnmEl = document.getElementById("cardName");
+                var ceEl  = document.getElementById("cardExpiry");
+                var raw   = cnEl ? cnEl.value.replace(/\s/g, "") : "";
+                payment.cardType   = ctEl  ? ctEl.value       : "";
+                payment.cardLast   = raw.slice(-4);
+                payment.cardName   = cnmEl ? cnmEl.value.trim().toUpperCase() : "";
+                payment.cardExpiry = ceEl  ? ceEl.value.trim() : "";
+                // CVV is intentionally NOT stored
+            }
 
 
             // =================================
@@ -246,7 +367,7 @@ document.addEventListener("DOMContentLoaded", function () {
             // =================================
 
             localStorage.setItem(
-                "scheduledPayments",
+                userKey("scheduledPayments"),
                 JSON.stringify(
                     scheduledPayments
                 )

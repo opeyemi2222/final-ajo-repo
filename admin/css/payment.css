@@ -1,0 +1,38 @@
+/* ============================================================
+   ADMIN — PAYMENT PAGE  (admin/css/payment.css)
+   ============================================================ */
+
+/* Status badge sizes */
+.table .badge {
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-weight: 600;
+}
+
+/* Approve / mark buttons */
+.approveBtn    { min-width: 32px; }
+.markPendingBtn { min-width: 32px; }
+
+/* Payment receipt modal status icon */
+.pmt-status-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    margin: 0 auto 10px;
+}
+
+/* Reference mono */
+.ref-mono {
+    font-family: monospace;
+    font-size: 11px;
+    color: #64748b;
+    word-break: break-all;
+}
+
+/* Dark mode */
+body.dark-mode .ref-mono { color: #94a3b8; }

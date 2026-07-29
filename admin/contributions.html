@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Contributions | AJO SAVE Admin</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/dashboard.css" />
+  <link rel="stylesheet" href="./css/contributions.css" />
+  <script src="./js/data.js"></script>
+  <script src="./js/dashboard.js" defer></script>
+  <script src="./js/contributions.js" defer></script>
+</head>
+<body>
+<div class="wrapper">
+
+  <!-- ── Sidebar ── -->
+  <aside class="sidebar" id="sidebar">
+    <div class="logo"><i class="fa-solid fa-piggy-bank"></i><h2>AJO SAVE</h2></div>
+    <ul class="menu">
+      <li><a href="dashboard.html"><i class="fa-solid fa-house"></i><span>Dashboard</span></a></li>
+      <li><a href="member.html"><i class="fa-solid fa-users"></i><span>Members</span></a></li>
+      <li class="active"><a href="contributions.html"><i class="fa-solid fa-money-bill-wave"></i><span>Contributions</span></a></li>
+      <li><a href="payment.html"><i class="fa-solid fa-wallet"></i><span>Payments</span></a></li>
+      <li><a href="reports.html"><i class="fa-solid fa-chart-line"></i><span>Reports</span></a></li>
+      <li><a href="profile.html"><i class="fa-solid fa-user"></i><span>Profile</span></a></li>
+    </ul>
+    <div style="position:absolute;bottom:0;left:0;right:0;padding:16px;">
+      <button data-logout class="btn btn-outline-light w-100" style="border-radius:10px;">
+        <i class="fa-solid fa-right-from-bracket me-2"></i>Logout
+      </button>
+    </div>
+  </aside>
+
+  <!-- ── Main ── -->
+  <main class="main">
+    <header class="navbar">
+      <div class="left-nav">
+        <button id="menuBtn"><i class="fa-solid fa-bars"></i></button>
+        <h3>Contributions</h3>
+      </div>
+      <div class="search-box">
+        <i class="fa-solid fa-search"></i>
+        <input type="text" id="searchContribution" placeholder="Search member or note…" autocomplete="off" />
+      </div>
+      <div class="right-nav">
+        <button type="button" data-theme-toggle><i class="fa-solid fa-moon"></i></button>
+        <img src="https://i.pravatar.cc/100" alt="admin" />
+      </div>
+    </header>
+
+    <section class="content">
+
+      <div class="page-title">
+        <div>
+          <h2>Contribution Management</h2>
+          <p>All member contributions and withdrawals from the member app.</p>
+        </div>
+        <button class="primary-btn" id="addContribBtn">
+          <i class="fa-solid fa-plus"></i> Record Contribution
+        </button>
+      </div>
+
+      <!-- Summary cards -->
+      <div class="cards mb-4">
+        <div class="stat-card">
+          <div><span>Total Contributed</span><h3 id="sumTotalContrib">—</h3></div>
+          <i class="fa-solid fa-piggy-bank"></i>
+        </div>
+        <div class="stat-card">
+          <div><span>Total Withdrawn</span><h3 id="sumTotalWd">—</h3></div>
+          <i class="fa-solid fa-arrow-up-from-bracket"></i>
+        </div>
+        <div class="stat-card">
+          <div><span>Net Savings</span><h3 id="sumNet">—</h3></div>
+          <i class="fa-solid fa-wallet"></i>
+        </div>
+        <div class="stat-card">
+          <div><span>Total Entries</span><h3 id="sumEntries">—</h3></div>
+          <i class="fa-solid fa-list"></i>
+        </div>
+      </div>
+
+      <!-- Filters -->
+      <div class="filter-area">
+        <select class="form-select" id="filterMember">
+          <option value="">All Members</option>
+        </select>
+        <select class="form-select" id="filterType">
+          <option value="">All Types</option>
+          <option value="contribute">Contributions</option>
+          <option value="withdraw">Withdrawals</option>
+        </select>
+        <input type="date" class="form-control" id="filterDate" />
+        <button class="btn btn-outline-secondary btn-sm" id="clearFiltersBtn">
+          <i class="fa-solid fa-xmark"></i> Clear
+        </button>
+      </div>
+
+      <!-- Table -->
+      <div class="table-card">
+        <div class="table-responsive">
+          <table class="table align-middle">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Member</th>
+                <th>Type</th>
+                <th>Amount</th>
+                <th>Note</th>
+                <th>Date & Time</th>
+                <th>Balance After</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="contribTableBody">
+              <tr><td colspan="8" class="text-center text-muted py-4">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="text-center py-4 d-none" id="contribEmpty">
+          <i class="fa-solid fa-receipt fa-2x text-muted mb-2 d-block"></i>
+          <p class="text-muted mb-0">No contribution records found.</p>
+        </div>
+      </div>
+
+    </section>
+  </main>
+</div>
+
+<!-- ── Record Contribution Modal ── -->
+<div class="modal fade" id="addContribModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="border-radius:16px;border:none;">
+      <div class="modal-header" style="background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;border-radius:16px 16px 0 0;">
+        <h5 class="modal-title">Record Contribution</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-4">
+        <div class="alert d-none mb-3" id="addContribAlert"></div>
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label fw-semibold">Member *</label>
+            <select class="form-select" id="acMember"></select>
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label fw-semibold">Type *</label>
+            <select class="form-select" id="acType">
+              <option value="contribute">Contribution</option>
+              <option value="withdraw">Withdrawal</option>
+            </select>
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label fw-semibold">Amount (₦) *</label>
+            <input type="number" class="form-control" id="acAmount" placeholder="e.g. 5000" min="1" />
+          </div>
+          <div class="col-12">
+            <label class="form-label fw-semibold">Note <span class="text-muted fw-normal">(optional)</span></label>
+            <input type="text" class="form-control" id="acNote" placeholder="e.g. Monthly contribution" />
+          </div>
+          <div class="col-12">
+            <label class="form-label fw-semibold">Date</label>
+            <input type="datetime-local" class="form-control" id="acDate" />
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer border-0 pt-0">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary px-4" id="saveContribBtn">Save Record</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── View Contribution Modal ── -->
+<div class="modal fade" id="viewContribModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="border-radius:16px;border:none;">
+      <div class="modal-header" style="background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;border-radius:16px 16px 0 0;">
+        <h5 class="modal-title">Contribution Receipt</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-4" id="viewContribBody">—</div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

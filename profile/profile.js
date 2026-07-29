@@ -65,6 +65,47 @@ document.addEventListener("DOMContentLoaded", function () {
     profile.avatar      = profile.avatar      || "";
     profile.role        = profile.role        || "Savings Member";
 
+    // Strip the timestamp suffix from the raw memberId for display
+    // Raw format: "AJO-001-1722000000000"  →  display: "AJO-001"
+    function memberIdDisplay(rawId) {
+        if (!rawId) return "—";
+        const parts = rawId.split("-");
+        return parts.slice(0, 2).join("-");
+    }
+
+    // If this user has no memberId (registered before the feature was added),
+    // generate one now by checking all accounts for the highest sequence,
+    // then save it back so it persists on every future visit.
+    if (!profile.memberId) {
+        var allAccounts = [];
+        try { allAccounts = JSON.parse(localStorage.getItem("accounts")) || []; } catch (e) {}
+
+        var maxSeq = 0;
+        allAccounts.forEach(function (a) {
+            if (a.memberId) {
+                var parts = a.memberId.split("-");
+                var seq = parseInt(parts[1], 10);
+                if (!isNaN(seq) && seq > maxSeq) maxSeq = seq;
+            }
+        });
+
+        var next   = maxSeq + 1;
+        var padded = String(next).padStart(3, "0");
+        profile.memberId = "AJO-" + padded + "-" + Date.now();
+
+        // Persist to session user
+        localStorage.setItem("user", JSON.stringify(profile));
+
+        // Also update the matching entry in the accounts array
+        var updatedAccounts = allAccounts.map(function (a) {
+            if (a.email && profile.email && a.email.toLowerCase() === profile.email.toLowerCase()) {
+                a.memberId = profile.memberId;
+            }
+            return a;
+        });
+        localStorage.setItem("accounts", JSON.stringify(updatedAccounts));
+    }
+
     // =========================================
     // PROFILE ELEMENTS
     // =========================================
@@ -73,11 +114,15 @@ document.addEventListener("DOMContentLoaded", function () {
     const profileNameDetail  = document.getElementById("profileNameDetail");
     const profilePhone       = document.getElementById("profilePhone");
     const profileEmail       = document.getElementById("profileEmail");
-    const profileGroup       = document.getElementById("profileGroup");
+    const profileMemberId    = document.getElementById("profileMemberId");
     const profileMemberSince = document.getElementById("profileMemberSince");
     const profileRole        = document.getElementById("profileRole");
     const profileAvatar      = document.getElementById("profileAvatar");
     const emptyAvatar        = document.getElementById("emptyAvatar");
+
+    // Account tab elements
+    const accountMemberId = document.getElementById("accountMemberId");
+    const accountJoined   = document.getElementById("accountJoined");
 
     // =========================================
     // EDIT FORM ELEMENTS
@@ -87,7 +132,6 @@ document.addEventListener("DOMContentLoaded", function () {
     const editName        = document.getElementById("editName");
     const editPhone       = document.getElementById("editPhone");
     const editEmail       = document.getElementById("editEmail");
-    const editGroup       = document.getElementById("editGroup");
 
     // =========================================
     // DISPLAY PROFILE
@@ -99,9 +143,13 @@ document.addEventListener("DOMContentLoaded", function () {
         if (profileNameDetail)  profileNameDetail.textContent  = profile.name        || "—";
         if (profilePhone)       profilePhone.textContent       = profile.phone       || "—";
         if (profileEmail)       profileEmail.textContent       = profile.email       || "—";
-        if (profileGroup)       profileGroup.textContent       = profile.group       || "—";
+        if (profileMemberId)    profileMemberId.textContent    = memberIdDisplay(profile.memberId);
         if (profileMemberSince) profileMemberSince.textContent = profile.memberSince || "—";
         if (profileRole)        profileRole.textContent        = profile.role        || "Savings Member";
+
+        // Account tab
+        if (accountMemberId) accountMemberId.textContent = memberIdDisplay(profile.memberId);
+        if (accountJoined)   accountJoined.textContent   = profile.memberSince || "—";
 
         // Avatar: show image if available, otherwise show placeholder icon
         if (profileAvatar) {
@@ -125,7 +173,6 @@ document.addEventListener("DOMContentLoaded", function () {
         if (editName)  editName.value  = profile.name  || "";
         if (editPhone) editPhone.value = profile.phone || "";
         if (editEmail) editEmail.value = profile.email || "";
-        if (editGroup) editGroup.value = profile.group || "";
     }
 
     // =========================================

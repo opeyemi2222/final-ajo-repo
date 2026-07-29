@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AJO Savings — Track Contributions. Grow Together.</title>
+  <meta name="description" content="AJO Savings helps you set savings goals, schedule payments, track contributions and manage your personal savings — all in one place." />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ═══════════════════════════════════════════
+       NAVBAR
+  ═══════════════════════════════════════════ -->
+  <nav class="lp-nav" id="lpNav">
+    <div class="lp-nav__inner">
+
+      <!-- Left: hamburger (mobile) + logo -->
+      <div class="lp-nav__left">
+        <button class="lp-hamburger" id="lpHamburger" aria-label="Open menu" aria-expanded="false">
+          <i class="fas fa-bars"></i>
+        </button>
+        <a href="home.html" class="lp-brand">
+          <div class="lp-brand__icon"><i class="fas fa-piggy-bank"></i></div>
+          <span class="lp-brand__name">AJO Savings</span>
+        </a>
+      </div>
+
+      <!-- Centre: nav links -->
+      <ul class="lp-nav__links" id="lpNavLinks">
+        <li><a href="#features">Features</a></li>
+        <li><a href="#how-it-works">How It Works</a></li>
+        <li><a href="#stats">Why AJO</a></li>
+      </ul>
+
+      <!-- Right: Sign In + Get Started -->
+      <div class="lp-nav__actions">
+        <a href="../login.html" class="lp-btn-ghost">Sign In</a>
+        <a href="../register.html" class="lp-btn-nav">Get Started</a>
+      </div>
+
+    </div>
+  </nav>
+
+  <!-- Mobile drawer overlay -->
+  <div class="lp-overlay" id="lpOverlay"></div>
+
+  <!-- Mobile slide-in drawer -->
+  <div class="lp-drawer" id="lpDrawer" aria-hidden="true">
+    <div class="lp-drawer__header">
+      <div class="lp-brand">
+        <div class="lp-brand__icon"><i class="fas fa-piggy-bank"></i></div>
+        <span class="lp-brand__name">AJO Savings</span>
+      </div>
+      <button class="lp-drawer__close" id="lpDrawerClose" aria-label="Close menu">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <ul class="lp-drawer__links">
+      <li><a href="#features"><i class="fas fa-star"></i> Features</a></li>
+      <li><a href="#how-it-works"><i class="fas fa-list-ol"></i> How It Works</a></li>
+      <li><a href="#stats"><i class="fas fa-chart-bar"></i> Why AJO</a></li>
+      <li class="lp-drawer__divider"></li>
+      <li><a href="../login.html"><i class="fas fa-sign-in-alt"></i> Sign In</a></li>
+      <li><a href="../register.html"><i class="fas fa-user-plus"></i> Get Started</a></li>
+    </ul>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════
+       HERO
+  ═══════════════════════════════════════════ -->
+  <section class="lp-hero">
+    <div class="lp-hero__content">
+      <div class="lp-hero__badge">
+        <i class="fas fa-circle" style="font-size:7px; color:#22c55e; margin-right:6px;"></i>
+        Personal savings made simple
+      </div>
+      <h1 class="lp-hero__title">Building a<br /><span>Better Tomorrow</span></h1>
+      <p class="lp-hero__sub">
+        Set savings goals, schedule payments, track every contribution,
+        and watch your balance grow — all from one personal dashboard.
+      </p>
+      <div class="lp-hero__btns">
+        <a href="../register.html" class="lp-btn-primary">
+          <i class="fas fa-user-plus"></i> Create Free Account
+        </a>
+        <a href="../login.html" class="lp-btn-outline">
+          Sign In <i class="fas fa-arrow-right"></i>
+        </a>
+      </div>
+      <div class="lp-hero__trust">
+        <span><i class="fas fa-lock"></i> Data stays on your device</span>
+        <span><i class="fas fa-bolt"></i> No setup required</span>
+        <span><i class="fas fa-check-circle"></i> Free to use</span>
+      </div>
+    </div>
+    <div class="lp-hero__image">
+      <img src="hero.png.png" alt="AJO Savings dashboard preview" />
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════════════════════════
+       FEATURES
+  ═══════════════════════════════════════════ -->
+  <section class="lp-section" id="features">
+    <div class="lp-section__inner">
+      <div class="lp-section__header">
+        <span class="lp-badge">Features</span>
+        <h2>Everything You Need to Save Smarter</h2>
+        <p>Purpose-built tools for personal AJO savings — no spreadsheets, no guesswork.</p>
+      </div>
+      <div class="lp-features-grid">
+
+        <div class="lp-feature-card">
+          <div class="lp-feature-card__icon icon--indigo">
+            <i class="fas fa-calculator"></i>
+          </div>
+          <h3>Savings Plan Calculator</h3>
+          <p>Set a goal, pick a duration and frequency — daily, weekly, fortnightly or monthly — and the app calculates your per-payment amount and auto-schedules every payment.</p>
+        </div>
+
+        <div class="lp-feature-card">
+          <div class="lp-feature-card__icon icon--green">
+            <i class="fas fa-calendar-check"></i>
+          </div>
+          <h3>Payment Schedule</h3>
+          <p>All your upcoming, pending and completed payments in one table. View a full receipt for any payment and print it directly from the browser.</p>
+        </div>
+
+        <div class="lp-feature-card">
+          <div class="lp-feature-card__icon icon--amber">
+            <i class="fas fa-hand-holding-usd"></i>
+          </div>
+          <h3>Contribution Tracking</h3>
+          <p>Every payment you mark as paid automatically records a contribution. Track your total saved, total withdrawn and net balance in real time.</p>
+        </div>
+
+        <div class="lp-feature-card">
+          <div class="lp-feature-card__icon icon--indigo">
+            <i class="fas fa-chart-bar"></i>
+          </div>
+          <h3>Dashboard & Reports</h3>
+          <p>At-a-glance stat cards, a 6-month savings chart, upcoming payment preview, and a one-click activity report you can print or download as CSV.</p>
+        </div>
+
+        <div class="lp-feature-card">
+          <div class="lp-feature-card__icon icon--green">
+            <i class="fas fa-bell"></i>
+          </div>
+          <h3>Smart Notifications</h3>
+          <p>In-app alerts remind you when a payment is due, when your goal is reached, and when a contribution is recorded — all configurable from Settings.</p>
+        </div>
+
+        <div class="lp-feature-card">
+          <div class="lp-feature-card__icon icon--amber">
+            <i class="fas fa-moon"></i>
+          </div>
+          <h3>Dark Mode & Profiles</h3>
+          <p>Full dark mode across every page, per-user preferences, profile photos, member IDs, and isolated data — each account keeps its own history.</p>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════════════════════════
+       HOW IT WORKS
+  ═══════════════════════════════════════════ -->
+  <section class="lp-section lp-section--dark" id="how-it-works">
+    <div class="lp-section__inner">
+      <div class="lp-section__header lp-section__header--light">
+        <span class="lp-badge lp-badge--light">Process</span>
+        <h2>Up and Saving in Three Steps</h2>
+        <p>From sign-up to your first scheduled payment in under two minutes.</p>
+      </div>
+      <div class="lp-steps">
+
+        <div class="lp-step">
+          <div class="lp-step__num">01</div>
+          <div class="lp-step__icon"><i class="fas fa-user-plus"></i></div>
+          <h3>Create Your Account</h3>
+          <p>Sign up in seconds with just your name, email and a password. You'll get your own Member ID and a personal savings space that belongs only to you.</p>
+        </div>
+
+        <div class="lp-step__arrow"><i class="fas fa-chevron-right"></i></div>
+
+        <div class="lp-step">
+          <div class="lp-step__num">02</div>
+          <div class="lp-step__icon"><i class="fas fa-calculator"></i></div>
+          <h3>Set Your Savings Plan</h3>
+          <p>Tell us your goal, how long you want to save, and how often. We'll work out exactly what you need to put aside each time and schedule it all for you.</p>
+        </div>
+
+        <div class="lp-step__arrow"><i class="fas fa-chevron-right"></i></div>
+
+        <div class="lp-step">
+          <div class="lp-step__num">03</div>
+          <div class="lp-step__icon"><i class="fas fa-chart-line"></i></div>
+          <h3>Pay & Watch It Grow</h3>
+          <p>Mark payments as done when you're ready — ahead of time or right on the date. Your dashboard updates straight away and cheers you on as your goal gets closer.</p>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════════════════════════
+       STATS
+  ═══════════════════════════════════════════ -->
+  <section class="lp-section" id="stats">
+    <div class="lp-section__inner">
+      <div class="lp-section__header">
+        <span class="lp-badge">Why AJO</span>
+        <h2>Built Around Real Savings Habits</h2>
+        <p>Simple enough for everyday use. Powerful enough to keep you on track.</p>
+      </div>
+      <div class="lp-stats-grid">
+        <div class="lp-stat">
+          <span class="lp-stat__num" data-target="400" data-suffix="+ members">0+</span>
+          <span class="lp-stat__label">People already saving smarter with AJO</span>
+        </div>
+        <div class="lp-stat">
+          <span class="lp-stat__num" data-prefix="₦" data-target="12" data-suffix="M+ saved">₦0M+</span>
+          <span class="lp-stat__label">Total contributions tracked across all members so far</span>
+        </div>
+        <div class="lp-stat">
+          <span class="lp-stat__num" data-target="2" data-suffix=" mins to start">0</span>
+          <span class="lp-stat__label">From sign-up to your first active savings plan</span>
+        </div>
+        <div class="lp-stat">
+          <span class="lp-stat__num" data-target="5" data-suffix=" core tools">0</span>
+          <span class="lp-stat__label">Goals · Payments · History · Reports · Notifications</span>
+        </div>
+      </div>
+
+      <!-- Feature highlight strip -->
+      <div class="lp-highlights">
+        <div class="lp-highlight">
+          <i class="fas fa-file-csv"></i>
+          <span>Download your savings history as a spreadsheet anytime</span>
+        </div>
+        <div class="lp-highlight">
+          <i class="fas fa-print"></i>
+          <span>Get a printed receipt for every payment you make</span>
+        </div>
+        <div class="lp-highlight">
+          <i class="fas fa-id-badge"></i>
+          <span>Your own Member ID from the moment you sign up</span>
+        </div>
+        <div class="lp-highlight">
+          <i class="fas fa-moon"></i>
+          <span>Easy on the eyes — dark mode works across every page</span>
+        </div>
+        <div class="lp-highlight">
+          <i class="fas fa-bell"></i>
+          <span>Get reminded before a payment is due so you never miss one</span>
+        </div>
+        <div class="lp-highlight">
+          <i class="fas fa-piggy-bank"></i>
+          <span>Hit your goal? Celebrate and start a fresh savings cycle</span>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════════════════════════
+       CTA
+  ═══════════════════════════════════════════ -->
+  <section class="lp-section lp-section--cta">
+    <div class="lp-section__inner">
+      <div class="lp-cta-card">
+        <h2>Ready to Start Saving with Purpose?</h2>
+        <p>Create your free account in seconds and activate your first savings plan today.</p>
+        <a href="../register.html" class="lp-btn-white">
+          Get Started for Free <i class="fas fa-arrow-right"></i>
+        </a>
+        <p class="lp-cta-login">
+          Already have an account?
+          <a href="../login.html">Sign in here</a>
+        </p>
+        <div class="lp-cta-badges">
+          <span><i class="fas fa-check"></i> Free to use</span>
+          <span><i class="fas fa-check"></i> No installation</span>
+          <span><i class="fas fa-check"></i> Works offline</span>
+          <span><i class="fas fa-check"></i> Your data, your device</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════════════════════════
+       FOOTER
+  ═══════════════════════════════════════════ -->
+  <footer class="lp-footer">
+    <div class="lp-footer__inner">
+      <div class="lp-brand">
+        <div class="lp-brand__icon lp-brand__icon--sm"><i class="fas fa-piggy-bank"></i></div>
+        <span class="lp-brand__name">AJO Savings</span>
+      </div>
+      <p>© 2026 AJO Savings. Built for personal savings communities.</p>
+      <div class="lp-footer__links">
+        <a href="#features">Features</a>
+        <a href="#how-it-works">How It Works</a>
+        <a href="../login.html">Sign In</a>
+        <a href="../register.html">Register</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="toast-container"></div>
+  <script src="landing.js"></script>
+</body>
+</html>

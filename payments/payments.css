@@ -598,6 +598,12 @@ body {
     .payments-header {
 
         padding: 0 20px;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 1000;
+        box-shadow: 0 2px 8px rgba(0,0,0,.06);
 
     }
 
@@ -611,7 +617,7 @@ body {
 
     .payments-main {
 
-        padding: 30px 15px;
+        padding: 100px 15px 30px;
 
     }
 
@@ -669,3 +675,51 @@ body {
     }
 
 }
+
+
+/* =========================================
+   PENDING ADMIN NOTICE (replaces Mark as Paid)
+========================================= */
+
+.pending-admin-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    background: #fffbeb;
+    border: 1.5px solid #fed7aa;
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-top: 4px;
+}
+
+.pending-admin-notice > i {
+    font-size: 20px;
+    color: #d97706;
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.pending-admin-notice strong {
+    display: block;
+    font-size: 14px;
+    font-weight: 700;
+    color: #92400e;
+    margin-bottom: 4px;
+}
+
+.pending-admin-notice p {
+    margin: 0;
+    font-size: 13px;
+    color: #78350f;
+    line-height: 1.5;
+}
+
+/* Dark mode */
+body.dark .pending-admin-notice {
+    background: #2a1a00 !important;
+    border-color: #473a1a !important;
+}
+
+body.dark .pending-admin-notice strong { color: #fcd34d !important; }
+body.dark .pending-admin-notice p      { color: #fde68a !important; }
+body.dark .pending-admin-notice > i    { color: #fcd34d !important; }
