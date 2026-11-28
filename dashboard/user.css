@@ -3140,6 +3140,20 @@ body.dark .wd-success p      { color: var(--muted, #64748b) !important; }
     top: calc(100% + 8px);
 }
 
+/* On mobile the fixed header clips absolute children — use fixed positioning
+   so the notification panel escapes the header's stacking context */
+@media (max-width: 991px) {
+    #notifBellWrapMobile .notif-panel {
+        position: fixed;
+        top: 68px;        /* sits just below the 62px mobile header */
+        right: 10px;
+        left: 10px;
+        width: auto;
+        max-height: calc(100dvh - 140px); /* don't cover the bottom navbar */
+        z-index: 2000;
+    }
+}
+
 /* Dark mode */
 body.dark .mobile-header-right .notif-bell-btn {
     background: var(--primary-light, #1e2d55) !important;

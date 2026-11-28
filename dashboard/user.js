@@ -405,14 +405,44 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // ===== BOTTOM NAVBAR =====
     // Wires every bottom-nav-item to the matching Bootstrap pill tab.
+    // On mobile the sidebar is display:none, so we cannot call .show() on
+    // a hidden button. Instead we activate the tab-pane directly via its ID.
     document.querySelectorAll(".bottom-nav-item").forEach(function (btn) {
         btn.addEventListener("click", function () {
             const tabId = btn.dataset.tab;
             if (!tabId) return;
 
-            // Find the pill button in the sidebar and activate it
-            const tabButton = document.querySelector('[data-bs-target="#' + tabId + '"]');
-            if (tabButton) new bootstrap.Tab(tabButton).show();
+            // Activate the tab pane — works even when the pill button is hidden
+            const tabPane = document.getElementById(tabId);
+            if (tabPane) {
+                // Hide all sibling tab panes first
+                document.querySelectorAll(".tab-pane").forEach(function (pane) {
+                    pane.classList.remove("show", "active");
+                });
+                // Show the target pane with a small fade-in
+                tabPane.classList.add("active");
+                requestAnimationFrame(function () {
+                    tabPane.classList.add("show");
+                });
+
+                // Also keep Bootstrap's pill state in sync (for the shown.bs.tab events)
+                const tabButton = document.querySelector('[data-bs-target="#' + tabId + '"]');
+                if (tabButton) {
+                    document.querySelectorAll(".dashboard-tabs .nav-link").forEach(function (l) {
+                        l.classList.remove("active");
+                        l.setAttribute("aria-selected", "false");
+                    });
+                    tabButton.classList.add("active");
+                    tabButton.setAttribute("aria-selected", "true");
+                }
+
+                // Fire the data-refresh callbacks manually
+                if (tabId === "schedule")      loadPaymentScheduleTable();
+                if (tabId === "payments")      loadMyPaymentsTable();
+                if (tabId === "contributions") renderContribTab();
+                if (tabId === "savings")       { loadMySavingsTab(); renderWalletCards(); }
+                if (tabId === "dashboard")     loadDashboardOverview();
+            }
 
             // Update active state across all bottom nav items
             document.querySelectorAll(".bottom-nav-item").forEach(function (b) {
