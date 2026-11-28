@@ -80,6 +80,9 @@ body {
 
     border-right: 1px solid var(--border);
 
+    display: flex;
+    flex-direction: column;
+
 }
 
 
@@ -149,6 +152,83 @@ body {
 
     font-size: 11px;
 
+}
+
+
+/* =========================================
+   BACK TO DASHBOARD BUTTON
+========================================= */
+
+.profile-sidebar-footer {
+    margin-top: auto;
+    padding: 16px 16px 8px;
+    border-top: 1px solid var(--border, #e8edf5);
+}
+
+.profile-back-btn {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 14px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
+    color: #fff;
+    text-decoration: none;
+    transition: box-shadow 0.2s, transform 0.18s, background 0.2s;
+    box-shadow: 0 4px 14px rgba(30, 58, 138, 0.28);
+    cursor: pointer;
+}
+
+.profile-back-btn:hover {
+    background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+    color: #fff;
+    text-decoration: none;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(30, 58, 138, 0.36);
+}
+
+.profile-back-btn:active {
+    transform: translateY(0);
+    box-shadow: 0 2px 8px rgba(30, 58, 138, 0.2);
+}
+
+.profile-back-btn-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.18);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+}
+
+.profile-back-btn-text {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.profile-back-btn-text strong {
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
+    line-height: 1.3;
+}
+
+.profile-back-btn-text small {
+    font-size: 10.5px;
+    color: rgba(255, 255, 255, 0.72);
+    font-weight: 400;
+    line-height: 1.3;
+}
+
+.profile-back-btn-arrow {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.6);
+    flex-shrink: 0;
 }
 
 
@@ -877,4 +957,17 @@ body {
 
     }
 
+}
+
+/* ── Back button dark mode ── */
+body.dark .profile-sidebar-footer {
+    border-top-color: var(--border, #2e3347);
+}
+body.dark .profile-back-btn {
+    background: linear-gradient(135deg, #1e40af 0%, #2563eb 100%);
+    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.3);
+}
+body.dark .profile-back-btn:hover {
+    background: linear-gradient(135deg, #1d4ed8 0%, #3b82f6 100%);
+    box-shadow: 0 6px 20px rgba(37, 99, 235, 0.4);
 }

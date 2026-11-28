@@ -16,6 +16,61 @@ function userKey(base) {
     return email ? base + "_" + email : base;
 }
 
+// =========================================
+// SERVER SYNC
+// Pushes the current user's contribData and
+// scheduledPayments to the server (db.json)
+// so the admin dashboard always has live data.
+// Fire-and-forget — never blocks the UI.
+// =========================================
+
+var _syncTimer = null;
+function syncToServer() {
+    clearTimeout(_syncTimer);
+    _syncTimer = setTimeout(function () {
+        var u = getStoredUser();
+        var email = (u.email || "").toLowerCase().trim();
+        if (!email) return;
+
+        var contribData, payments;
+        try { contribData = JSON.parse(localStorage.getItem(userKey("contribData"))) || { goal: 0, history: [] }; } catch (e) { contribData = { goal: 0, history: [] }; }
+        try { payments    = JSON.parse(localStorage.getItem(userKey("scheduledPayments"))) || []; } catch (e) { payments = []; }
+
+        fetch("http://localhost:3000/sync-user-data", {
+            method:  "POST",
+            headers: { "Content-Type": "application/json" },
+            body:    JSON.stringify({ email: email, contribData: contribData, payments: payments })
+        }).catch(function () { /* server offline — data is safe in localStorage */ });
+    }, 400); // debounce: batch rapid consecutive writes into one request
+}
+
+// =========================================
+// SEQUENTIAL PAYMENT VISIBILITY
+// Only show: all Paid + the single
+// next unpaid payment. Upcoming ones stay
+// hidden until the current one is marked
+// Paid by the admin.
+// =========================================
+
+function getNextVisiblePayments() {
+    var all = [];
+    try { all = JSON.parse(localStorage.getItem(userKey("scheduledPayments"))) || []; } catch (e) {}
+
+    var sorted = all.slice().sort(function (a, b) {
+        return new Date(a.date + "T00:00:00") - new Date(b.date + "T00:00:00");
+    });
+
+    var paid   = sorted.filter(function (p) {
+        return p.status === "Paid" || p.status === "Completed" || p.status === "completed";
+    });
+    var unpaid = sorted.filter(function (p) {
+        return p.status !== "Paid" && p.status !== "Completed" && p.status !== "completed";
+    });
+
+    var current = unpaid.length ? [unpaid[0]] : [];
+    return current.concat(paid.slice().reverse());
+}
+
 function getInitials(name) {
     const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
     if (!parts.length) return "AO";
@@ -154,8 +209,8 @@ function loadPaymentScheduleTable() {
     const tbody = document.getElementById("paymentScheduleTableBody");
     if (!tbody) return;
 
-    let payments = [];
-    try { payments = JSON.parse(localStorage.getItem(userKey("scheduledPayments"))) || []; } catch (e) {}
+    // Only show completed + the single next unpaid payment
+    let payments = getNextVisiblePayments();
 
     tbody.innerHTML = "";
 
@@ -196,6 +251,7 @@ function loadPaymentScheduleTable() {
 
     payments.forEach(function (payment) {
         const status = payment.status || "Upcoming";
+        const displayStatus = (status === "Completed" || status === "completed") ? "Paid" : status;
         const note   = payment.note
             ? `<small class="d-block text-muted">${payment.note}</small>`
             : "";
@@ -215,7 +271,7 @@ function loadPaymentScheduleTable() {
             <td><strong>${payment.payment || "Scheduled Contribution"}</strong>${note}</td>
             <td>₦${Number(payment.amount || 0).toLocaleString("en-NG")}</td>
             <td style="font-size:13px;">${periodVal}</td>
-            <td><span class="status ${status.toLowerCase()}">${status}</span></td>
+            <td><span class="status ${displayStatus.toLowerCase()}">${displayStatus}</span></td>
             <td>
                 <button class="pmt-view-btn" onclick="openPaymentReceipt('${payment.id}')">
                     <i class="bi bi-eye"></i> View
@@ -236,13 +292,8 @@ function loadMyPaymentsTable() {
     const emptyState = document.getElementById("myPaymentsEmpty");
     if (!tbody) return;
 
-    let payments = [];
-    try { payments = JSON.parse(localStorage.getItem(userKey("scheduledPayments"))) || []; } catch (e) {}
-
-    // Only show Pending and Completed
-    const visible = payments.filter(function (p) {
-        return p.status === "Pending" || p.status === "Completed";
-    });
+    // Only show completed + the single next unpaid payment
+    const visible = getNextVisiblePayments();
 
     tbody.innerHTML = "";
 
@@ -255,7 +306,8 @@ function loadMyPaymentsTable() {
 
     visible.forEach(function (payment) {
         const status      = payment.status;
-        const statusClass = status === "Completed" ? "active" : "pending";
+        const statusClass = (status === "Paid" || status === "Completed" || status === "completed") ? "active" : "pending";
+        const displayStatus = (status === "Completed" || status === "completed") ? "Paid" : status;
         const date        = payment.paidAt
             ? formatUserDate(payment.paidAt.slice(0, 10))
             : formatUserDate(payment.date);
@@ -266,7 +318,7 @@ function loadMyPaymentsTable() {
             <td><small class="text-muted">${payment.id || "—"}</small></td>
             <td><strong>₦${Number(payment.amount || 0).toLocaleString("en-NG")}</strong></td>
             <td>${date}</td>
-            <td><span class="status ${statusClass}">${status}</span></td>
+            <td><span class="status ${statusClass}">${displayStatus}</span></td>
             <td>
                 <button class="pmt-view-btn" onclick="openPaymentReceipt('${payment.id}')">
                     <i class="bi bi-eye"></i> View
@@ -309,7 +361,7 @@ document.addEventListener("DOMContentLoaded", function () {
             if (target === "#schedule")      loadPaymentScheduleTable();
             if (target === "#payments")      loadMyPaymentsTable();
             if (target === "#contributions") renderContribTab();
-            if (target === "#savings")       loadMySavingsTab();
+            if (target === "#savings")       { loadMySavingsTab(); renderWalletCards(); }
             if (target === "#dashboard")     loadDashboardOverview();
         });
     });
@@ -364,6 +416,35 @@ document.addEventListener("DOMContentLoaded", function () {
         setTimeout(function () { openTab(hash); }, 100);
     }
 
+    // ===== LIVE SYNC FROM ADMIN =====
+    // When the admin marks a payment as Completed/Pending from their panel,
+    // they write to localStorage and set 'adminPaymentUpdated'.
+    // We listen here so the user's dashboard refreshes automatically
+    // without the user needing to reload the page.
+    window.addEventListener("storage", function (e) {
+        // Admin marked a payment — refresh payment tables + dashboard overview
+        if (e.key === "adminPaymentUpdated" || e.key === "adminContributionUpdated") {
+            loadPaymentScheduleTable();
+            loadMyPaymentsTable();
+            loadDashboardOverview();
+            renderContribTab();
+            checkPaymentNotifications();
+            renderNotifPanel();
+        }
+        // Admin updated the user's contribData (e.g. recorded a contribution)
+        if (e.key && e.key.startsWith("contribData")) {
+            renderContribTab();
+            loadDashboardOverview();
+            loadMySavingsTab();
+        }
+        // Admin updated the user's scheduledPayments directly
+        if (e.key && e.key.startsWith("scheduledPayments")) {
+            loadPaymentScheduleTable();
+            loadMyPaymentsTable();
+            loadDashboardOverview();
+        }
+    });
+
 });
 
 
@@ -373,25 +454,47 @@ document.addEventListener("DOMContentLoaded", function () {
 
 function getContribData() {
     try {
-        return JSON.parse(localStorage.getItem(userKey("contribData"))) || {
+        var data = JSON.parse(localStorage.getItem(userKey("contribData"))) || {
             goal: 0,
-            history: []   // { id, type:"contribute"|"withdraw", amount, note, date, balanceAfter }
+            history: []
         };
+        // Always recompute walletBalance from history to stay accurate
+        // (handles cases where walletBalance got out of sync due to old bugs)
+        var computed = data.history.reduce(function (b, e) {
+            return e.type === 'contribute' ? b + e.amount : b - e.amount;
+        }, 0);
+        data.walletBalance = computed;
+
+        if (typeof data.cycleStartBalance !== 'number') {
+            data.cycleStartBalance = 0;
+        }
+        return data;
     } catch (e) {
-        return { goal: 0, history: [] };
+        return { goal: 0, history: [], walletBalance: 0, cycleStartBalance: 0 };
     }
 }
 
 function saveContribData(data) {
     localStorage.setItem(userKey("contribData"), JSON.stringify(data));
+    syncToServer();
 }
 
+// Returns the TOTAL net wallet balance (across all cycles)
 function getContribBalance(data) {
-    return data.history.reduce(function (bal, entry) {
-        return entry.type === "contribute"
-            ? bal + entry.amount
-            : bal - entry.amount;
-    }, 0);
+    return typeof data.walletBalance === 'number'
+        ? data.walletBalance
+        : data.history.reduce(function (bal, entry) {
+            return entry.type === "contribute"
+                ? bal + entry.amount
+                : bal - entry.amount;
+        }, 0);
+}
+
+// Returns how much has been saved IN THE CURRENT CYCLE only
+function getCycleProgress(data) {
+    var wallet = getContribBalance(data);
+    var start  = data.cycleStartBalance || 0;
+    return Math.max(0, wallet - start);
 }
 
 
@@ -572,6 +675,7 @@ function showActivePlanSummary(plan) {
                     return p.status !== "Upcoming" || p._planGenerated !== true;
                 });
                 localStorage.setItem(userKey("scheduledPayments"), JSON.stringify(kept));
+                syncToServer();
                 localStorage.removeItem(userKey("savingsPlan"));
                 showPlanForm();
                 loadPaymentScheduleTable();
@@ -617,6 +721,12 @@ function loadSavedPlan() {
     if (freqEl  && plan.frequency)    freqEl.value  = plan.frequency;
     if (startEl && plan.startDate)    startEl.value = plan.startDate;
 
+    // Restore saved bank account details into the plan form
+    var accNumEl  = document.getElementById("planAccountNumber");
+    var bankNameEl = document.getElementById("planBankName");
+    if (accNumEl  && plan.accountNumber) accNumEl.value  = plan.accountNumber;
+    if (bankNameEl && plan.bankName)     bankNameEl.value = plan.bankName;
+
     renderPlanPreview();
 }
 
@@ -644,6 +754,25 @@ function activatePlan() {
         showPlanAlert("Please fill in all fields — goal, duration, frequency and start date.", "danger");
         return;
     }
+
+    // Read and validate bank account details
+    var accountNumber = ((document.getElementById("planAccountNumber") || {}).value || "").trim();
+    var bankName      = ((document.getElementById("planBankName")      || {}).value || "").trim();
+
+    if (accountNumber.length < 10) {
+        showPlanAlert("Please enter a valid 10-digit account number for withdrawals.", "danger");
+        document.getElementById("planAccountNumber") && document.getElementById("planAccountNumber").focus();
+        return;
+    }
+    if (!bankName) {
+        showPlanAlert("Please enter your bank name for withdrawals.", "danger");
+        document.getElementById("planBankName") && document.getElementById("planBankName").focus();
+        return;
+    }
+
+    // Attach account details to the plan object so they persist
+    plan.accountNumber = accountNumber;
+    plan.bankName      = bankName;
 
     // Confirm if payments already exist
     var existing = [];
@@ -686,10 +815,14 @@ function activatePlan() {
         // Newest first: plan payments at the top
         var allPayments = newPayments.concat(kept);
         localStorage.setItem(userKey("scheduledPayments"), JSON.stringify(allPayments));
+        syncToServer();
 
         // Save goal + plan config to contribData
+        // Snapshot current walletBalance as cycleStartBalance
+        // so goal progress counts only NEW contributions from this point forward
         var data = getContribData();
-        data.goal = plan.goal;
+        data.goal              = plan.goal;
+        data.cycleStartBalance = data.walletBalance;  // snapshot current wallet
         saveContribData(data);
         savePlanConfig(plan);
 
@@ -767,13 +900,44 @@ function initSavingsPlan() {
 
 
 // =========================================
-// CONTRIBUTIONS — PROGRESS BAR
+// WALLET CARD — renders on dashboard + contributions tabs
 // =========================================
 
+function renderWalletCards() {
+    var data    = getContribData();
+    var wallet  = getContribBalance(data);
+    var cycle   = getCycleProgress(data);
+    var goal    = data.goal || 0;
+
+    var totalIn  = (data.history || [])
+        .filter(function (e) { return e.type === 'contribute'; })
+        .reduce(function (s, e) { return s + e.amount; }, 0);
+    var totalOut = (data.history || [])
+        .filter(function (e) { return e.type === 'withdraw'; })
+        .reduce(function (s, e) { return s + e.amount; }, 0);
+
+    // Dashboard wallet
+    var el = document.getElementById('walletBalanceDashboard');
+    if (el) el.textContent = '₦' + Math.max(0, wallet).toLocaleString('en-NG');
+    var elIn  = document.getElementById('walletTotalIn');
+    var elOut = document.getElementById('walletTotalOut');
+    if (elIn)  elIn.textContent  = '₦' + totalIn.toLocaleString('en-NG');
+    if (elOut) elOut.textContent = '₦' + totalOut.toLocaleString('en-NG');
+
+    // Contributions tab wallet
+    var elC = document.getElementById('walletBalanceContribs');
+    if (elC) elC.textContent = '₦' + Math.max(0, wallet).toLocaleString('en-NG');
+    var elCycle = document.getElementById('walletCycleSaved');
+    var elGoal  = document.getElementById('walletGoalAmt');
+    if (elCycle) elCycle.textContent = '₦' + cycle.toLocaleString('en-NG');
+    if (elGoal)  elGoal.textContent  = goal > 0 ? '₦' + goal.toLocaleString('en-NG') : 'Not set';
+}
+
 function renderContribProgress(data) {
-    const goal    = data.goal || 0;
-    const balance = Math.max(0, getContribBalance(data));
-    const pct     = goal > 0 ? Math.min(100, Math.round((balance / goal) * 100)) : 0;
+    const goal         = data.goal || 0;
+    const walletBal    = Math.max(0, getContribBalance(data));   // total net balance (wallet)
+    const cycleSaved   = getCycleProgress(data);                 // saved in THIS cycle only
+    const pct          = goal > 0 ? Math.min(100, Math.round((cycleSaved / goal) * 100)) : 0;
 
     const fill    = document.getElementById("contribProgressFill");
     const pctEl   = document.getElementById("contribProgressPct");
@@ -793,7 +957,7 @@ function renderContribProgress(data) {
 
     fill.style.width = pct + "%";
     if (pctEl)  pctEl.textContent  = pct + "%";
-    if (saved)  saved.textContent  = "₦" + balance.toLocaleString("en-NG");
+    if (saved)  saved.textContent  = "₦" + cycleSaved.toLocaleString("en-NG");
     if (goalEl) goalEl.textContent = "₦" + goal.toLocaleString("en-NG");
 
     if (label) {
@@ -809,7 +973,7 @@ function renderContribProgress(data) {
 
     if (pct >= 100 && goal > 0 && section) {
 
-        const fullyWithdrawn = balance === 0;
+        const fullyWithdrawn = walletBal === 0;
 
         const banner = document.createElement("div");
         banner.id = "goalReachedBanner";
@@ -840,7 +1004,7 @@ function renderContribProgress(data) {
                     '<div>' +
                         '<strong>🎉 Goal of ₦' + goal.toLocaleString("en-NG") + ' reached!</strong>' +
                         '<div style="font-size:13px;margin-top:3px;">' +
-                            'You still have <strong>₦' + balance.toLocaleString("en-NG") + '</strong> in your balance. ' +
+                            'You still have <strong>₦' + walletBal.toLocaleString("en-NG") + '</strong> in your wallet. ' +
                             'You can withdraw it first, or start a new cycle now — ' +
                             'your existing balance will carry over.' +
                         '</div>' +
@@ -860,24 +1024,33 @@ function renderContribProgress(data) {
         document.getElementById("resetGoalBtn").addEventListener("click", function () {
             const confirmMsg = fullyWithdrawn
                 ? "Start a new savings cycle? Your activity history will be kept."
-                : "Start a new savings cycle? Your current balance of ₦" +
-                  balance.toLocaleString("en-NG") + " will carry over and your history will be kept.";
+                : "Start a new savings cycle? Your current wallet balance of ₦" +
+                  walletBal.toLocaleString("en-NG") + " will carry over and your history will be kept.";
 
             showConfirmModal(confirmMsg, function () {
                 const d = getContribData();
-                d.goal = 0;           // reset goal only — history stays intact
+                d.goal              = 0;          // clear goal
+                d.cycleStartBalance = d.walletBalance; // new cycle starts from current wallet
                 saveContribData(d);
 
-                // Clear goal input so user types a fresh amount
+                // Clear the saved plan so form is shown fresh
+                localStorage.removeItem(userKey("savingsPlan"));
+
+                // Clear goal input
                 const goalInput = document.getElementById("goalAmountInput");
                 if (goalInput) goalInput.value = "";
 
+                // Show the plan form again
+                showPlanForm();
+
                 renderContribTab();
+                loadMySavingsTab();
+                loadDashboardOverview();
 
                 const msg = fullyWithdrawn
                     ? "New cycle started! Set a new goal to begin saving."
-                    : "New cycle started! Your ₦" + balance.toLocaleString("en-NG") +
-                      " balance has carried over. Set a new goal to continue.";
+                    : "New cycle started! Your ₦" + walletBal.toLocaleString("en-NG") +
+                      " wallet balance has carried over. Set a new goal to continue.";
                 showContribAlert(msg, "success");
             });
         });
@@ -1035,6 +1208,7 @@ function renderContribTab() {
     renderContribProgress(data);
     renderContribStats(data);
     renderContribHistory(data);
+    renderWalletCards();
 }
 
 
@@ -1107,9 +1281,8 @@ function initContributions() {
 
 // =========================================
 // CONTRIBUTIONS — HANDLE ACTION
-// Opens the withdrawal method modal instead
-// of processing inline. The actual record is
-// written only after method is confirmed.
+// Validates amount then opens the withdrawal
+// modal. Bank details are read from saved plan.
 // =========================================
 
 function handleContribAction(type) {
@@ -1139,161 +1312,162 @@ function handleContribAction(type) {
         return;
     }
 
-    // Open withdrawal method modal
     openWithdrawMethodModal(amount, noteInput ? noteInput.value.trim() : "");
 }
 
 
 // =========================================
-// WITHDRAWAL METHOD MODAL
+// BANK ACCOUNT HELPERS
+// Reads / writes account details from the
+// saved savings plan config.
+// =========================================
+
+function getSavedBankAccount() {
+    var plan = getSavedPlan();
+    if (plan && plan.accountNumber && plan.bankName) {
+        return { accountNumber: plan.accountNumber, bankName: plan.bankName };
+    }
+    return null;
+}
+
+function saveBankAccount(accountNumber, bankName) {
+    var plan = getSavedPlan() || {};
+    plan.accountNumber = accountNumber;
+    plan.bankName      = bankName;
+    savePlanConfig(plan);
+
+    // Also update the form fields so they reflect the new values
+    var accNumEl  = document.getElementById("planAccountNumber");
+    var bankNameEl = document.getElementById("planBankName");
+    if (accNumEl)  accNumEl.value  = accountNumber;
+    if (bankNameEl) bankNameEl.value = bankName;
+}
+
+
+// =========================================
+// WITHDRAWAL MODAL
+// No method selection — always bank transfer
+// to the account saved in the savings plan.
 // =========================================
 
 function openWithdrawMethodModal(amount, note) {
-    var user = getStoredUser();
-    var name = user.name || "Member";
+    var user    = getStoredUser();
+    var name    = user.name || "Member";
+    var account = getSavedBankAccount();
 
-    // Reset to step 1
-    showWdStep("step1");
-
-    // Populate header amount
+    // Update header label
     var amtLabel = document.getElementById("wdAmountLabel");
     if (amtLabel) amtLabel.textContent = "₦" + amount.toLocaleString("en-NG") + " — " + name;
 
-    // Show/hide cash block for amounts over 50,000
-    var cashBlockedAlert = document.getElementById("wdCashBlockedAlert");
-    var cashTile         = document.getElementById("wdPickCash");
-    var overLimit        = amount > 50000;
-
-    if (cashBlockedAlert) cashBlockedAlert.classList.toggle("d-none", !overLimit);
-    if (cashTile) {
-        cashTile.disabled = overLimit;
-        cashTile.style.opacity = overLimit ? "0.45" : "";
-        cashTile.style.cursor  = overLimit ? "not-allowed" : "";
+    if (account) {
+        // Account already saved — go straight to confirmation step
+        _showWdConfirm(amount, note, account);
+    } else {
+        // No saved account — show details form first
+        _showWdDetails(amount, note);
     }
 
-    // ---- Cash tile ----
-    var pickCash = document.getElementById("wdPickCash");
-    if (pickCash) {
-        pickCash.onclick = function () {
-            if (overLimit) return;
-            showWdStep("cash");
-
-            // Processing time copy
-            var days = amount <= 10000 ? "1 business day"
-                     : amount <= 30000 ? "1–2 business days"
-                     : "2–3 business days";
-
-            var cashInfo = document.getElementById("wdCashInfo");
-            if (cashInfo) {
-                cashInfo.innerHTML =
-                    '<div class="wd-cash-card">' +
-                        '<i class="bi bi-clock-history"></i>' +
-                        '<div>' +
-                            '<strong>Processing time: ' + days + '</strong>' +
-                            '<p>' + name + ', your cash withdrawal of <strong>₦' +
-                            amount.toLocaleString("en-NG") + '</strong> will be ' +
-                            'ready for collection in <strong>' + days + '</strong>. ' +
-                            'The AJO administrator will contact you once it\'s ready.</p>' +
-                        '</div>' +
-                    '</div>';
-            }
-        };
-    }
-
-    // ---- Transfer tile ----
-    var pickTransfer = document.getElementById("wdPickTransfer");
-    if (pickTransfer) {
-        pickTransfer.onclick = function () { showWdStep("transfer"); };
-    }
-
-    // ---- Back buttons ----
-    var backFromCash = document.getElementById("wdBackFromCash");
-    if (backFromCash) backFromCash.onclick = function () { showWdStep("step1"); };
-
-    var backFromTransfer = document.getElementById("wdBackFromTransfer");
-    if (backFromTransfer) backFromTransfer.onclick = function () { showWdStep("step1"); };
-
-    // ---- Confirm cash ----
-    var confirmCash = document.getElementById("wdConfirmCash");
-    if (confirmCash) {
-        confirmCash.onclick = function () {
-            recordWithdrawal(amount, note, "Cash");
-            showWdSuccess(
-                "Cash Request Submitted",
-                "Your cash withdrawal of ₦" + amount.toLocaleString("en-NG") +
-                " has been logged. The AJO administrator will contact you shortly.",
-                "cash"
-            );
-        };
-    }
-
-    // ---- Confirm transfer ----
-    var confirmTransfer = document.getElementById("wdConfirmTransfer");
-    if (confirmTransfer) {
-        confirmTransfer.onclick = function () {
-            var accName   = (document.getElementById("wdAccountName")   || {}).value || "";
-            var accNumber = (document.getElementById("wdAccountNumber") || {}).value || "";
-            var bankName  = (document.getElementById("wdBankName")      || {}).value || "";
-            var whatsapp  = (document.getElementById("wdWhatsapp")      || {}).value || "";
-
-            if (!accName.trim())   { showContribAlert("Please enter your account name.",   "error"); return; }
-            if (accNumber.trim().length < 10) { showContribAlert("Please enter a valid 10-digit account number.", "error"); return; }
-            if (!bankName.trim())  { showContribAlert("Please enter your bank name.",      "error"); return; }
-            if (!whatsapp.trim())  { showContribAlert("Please enter your WhatsApp number.", "error"); return; }
-
-            var transferNote = note + (note ? " | " : "") +
-                "Transfer to: " + accName.trim() + ", " + bankName.trim() + " — " + accNumber.trim() +
-                " | WhatsApp: " + whatsapp.trim();
-
-            recordWithdrawal(amount, transferNote, "Bank Transfer");
-            showWdSuccess(
-                "Transfer Request Submitted",
-                "Your transfer request of ₦" + amount.toLocaleString("en-NG") +
-                " has been logged. We'll reach you on WhatsApp (" + whatsapp.trim() +
-                ") for a quick video call to confirm your identity before processing.",
-                "transfer"
-            );
-        };
-    }
-
-    // Open modal
     var modalEl = document.getElementById("withdrawMethodModal");
     if (modalEl) bootstrap.Modal.getOrCreateInstance(modalEl).show();
 }
 
-function showWdStep(step) {
-    var steps = { step1: "wdStep1", cash: "wdStepCash", transfer: "wdStepTransfer", success: "wdStepSuccess" };
-    Object.keys(steps).forEach(function (k) {
-        var el = document.getElementById(steps[k]);
-        if (el) el.classList.toggle("d-none", k !== step);
-    });
+// ---- Show the bank details entry step ----
+function _showWdDetails(amount, note) {
+    _wdShowStep("details");
+
+    // Clear previous values
+    var accNumEl  = document.getElementById("wdAccountNumber");
+    var bankNameEl = document.getElementById("wdBankName");
+    if (accNumEl)  accNumEl.value  = "";
+    if (bankNameEl) bankNameEl.value = "";
+
+    var saveBtn = document.getElementById("wdSaveDetailsBtn");
+    if (saveBtn) {
+        // Clone to remove any previous listener
+        var newBtn = saveBtn.cloneNode(true);
+        saveBtn.parentNode.replaceChild(newBtn, saveBtn);
+        newBtn.addEventListener("click", function () {
+            var accNum = ((document.getElementById("wdAccountNumber") || {}).value || "").trim();
+            var bank   = ((document.getElementById("wdBankName")      || {}).value || "").trim();
+            if (accNum.length < 10) {
+                showContribAlert("Please enter a valid 10-digit account number.", "error");
+                return;
+            }
+            if (!bank) {
+                showContribAlert("Please enter your bank name.", "error");
+                return;
+            }
+            saveBankAccount(accNum, bank);
+            _showWdConfirm(amount, note, { accountNumber: accNum, bankName: bank });
+        });
+    }
 }
 
-function showWdSuccess(title, msg, type) {
-    showWdStep("success");
-    var iconEl  = document.getElementById("wdSuccessIcon");
+// ---- Show the confirmation step ----
+function _showWdConfirm(amount, note, account) {
+    _wdShowStep("confirm");
+
+    var card = document.getElementById("wdConfirmCard");
+    if (card) {
+        card.innerHTML =
+            '<div class="wd-confirm-row">' +
+                '<span><i class="bi bi-bank2 me-2 text-primary"></i>Bank</span>' +
+                '<strong>' + escapeHtml(account.bankName) + '</strong>' +
+            '</div>' +
+            '<div class="wd-confirm-row">' +
+                '<span><i class="bi bi-credit-card me-2 text-primary"></i>Account</span>' +
+                '<strong style="font-family:monospace;">' + escapeHtml(account.accountNumber) + '</strong>' +
+            '</div>' +
+            '<div class="wd-confirm-row" style="border-bottom:none;">' +
+                '<span><i class="bi bi-cash-coin me-2 text-primary"></i>Amount</span>' +
+                '<strong style="color:#198754;font-size:16px;">₦' + amount.toLocaleString("en-NG") + '</strong>' +
+            '</div>';
+    }
+
+    // Change Account button
+    var changeBtn = document.getElementById("wdChangeAccountBtn");
+    if (changeBtn) {
+        var newChange = changeBtn.cloneNode(true);
+        changeBtn.parentNode.replaceChild(newChange, changeBtn);
+        newChange.addEventListener("click", function () {
+            _showWdDetails(amount, note);
+        });
+    }
+
+    // Confirm button
+    var confirmBtn = document.getElementById("wdConfirmWithdrawBtn");
+    if (confirmBtn) {
+        var newConfirm = confirmBtn.cloneNode(true);
+        confirmBtn.parentNode.replaceChild(newConfirm, confirmBtn);
+        newConfirm.addEventListener("click", function () {
+            var transferNote = (note ? note + " | " : "") +
+                "Bank transfer to: " + account.bankName + " — " + account.accountNumber;
+            recordWithdrawal(amount, transferNote, "Bank Transfer");
+            _showWdSuccess(
+                "Withdrawal Request Submitted",
+                "Your withdrawal of ₦" + amount.toLocaleString("en-NG") +
+                " to " + account.bankName + " (" + account.accountNumber +
+                ") has been submitted. The AJO administrator will process it shortly."
+            );
+        });
+    }
+}
+
+// ---- Show success step ----
+function _showWdSuccess(title, msg) {
+    _wdShowStep("success");
     var titleEl = document.getElementById("wdSuccessTitle");
     var msgEl   = document.getElementById("wdSuccessMsg");
-
-    if (iconEl) {
-        iconEl.className = "wd-success-icon " + (type === "cash" ? "cash" : "transfer");
-    }
     if (titleEl) titleEl.textContent = title;
     if (msgEl)   msgEl.textContent   = msg;
 
-    // Clear inputs
+    // Clear amount + note inputs
     var amountInput = document.getElementById("contribAmountInput");
     var noteInput   = document.getElementById("contribNoteInput");
     if (amountInput) amountInput.value = "";
     if (noteInput)   noteInput.value   = "";
 
-    // Clear transfer form
-    ["wdAccountName","wdAccountNumber","wdBankName","wdWhatsapp"].forEach(function (id) {
-        var el = document.getElementById(id);
-        if (el) el.value = "";
-    });
-
-    // Auto-close modal after 4 seconds
+    // Auto-close after 4 seconds
     setTimeout(function () {
         var modalEl = document.getElementById("withdrawMethodModal");
         if (modalEl) {
@@ -1301,6 +1475,19 @@ function showWdSuccess(title, msg, type) {
             if (m) m.hide();
         }
     }, 4000);
+}
+
+// ---- Step switcher ----
+function _wdShowStep(step) {
+    var map = {
+        details: "wdStepDetails",
+        confirm: "wdStepConfirm",
+        success: "wdStepSuccess"
+    };
+    Object.keys(map).forEach(function (k) {
+        var el = document.getElementById(map[k]);
+        if (el) el.classList.toggle("d-none", k !== step);
+    });
 }
 
 function recordWithdrawal(amount, note, method) {
@@ -1319,10 +1506,11 @@ function recordWithdrawal(amount, note, method) {
     };
 
     data.history.push(entry);
+    data.walletBalance = newBal;
     saveContribData(data);
     renderContribTab();
     loadDashboardOverview();
-    showContribAlert("Withdrawal of ₦" + amount.toLocaleString("en-NG") + " via " + method + " recorded.", "warning");
+    showContribAlert("Withdrawal of ₦" + amount.toLocaleString("en-NG") + " recorded.", "warning");
 }
 
 
@@ -1361,7 +1549,8 @@ function loadDashboardOverview() {
     if (elWith) elWith.textContent = "₦" + totalWithdrawn.toLocaleString("en-NG");
     if (elGoal) elGoal.textContent = goal > 0 ? "₦" + goal.toLocaleString("en-NG") : "Not set";
 
-    // ---- Chart — last 6 months of contributions ----
+    // ---- Wallet cards ----
+    renderWalletCards();
     var chartEl = document.getElementById("overviewChartBars");
     if (chartEl) {
 
@@ -1489,29 +1678,16 @@ function loadDashboardOverview() {
     }
 
     // ---- Upcoming Payment (nearest non-Completed scheduled payment) ----
-    var payments = [];
-    try { payments = JSON.parse(localStorage.getItem(userKey("scheduledPayments"))) || []; } catch (e) {}
+    // Uses getNextVisiblePayments() so only the current payment shows,
+    // not the full future schedule.
+    var visiblePmts = getNextVisiblePayments();
+    var nextUnpaid  = visiblePmts.find(function (p) { return p.status !== "Completed" && p.status !== "Paid" && p.status !== "completed"; });
 
-    var today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    // Filter to pending/upcoming payments with a future-or-today date, sort soonest first
-    var upcoming = payments
-        .filter(function (p) {
-            if (p.status === "Completed") return false;
-            if (!p.date) return false;
-            var due = new Date(p.date + "T00:00:00");
-            return due >= today;
-        })
-        .sort(function (a, b) {
-            return new Date(a.date + "T00:00:00") - new Date(b.date + "T00:00:00");
-        });
-
-    var blockEl  = document.getElementById("upcomingPaymentBlock");
+    var blockEl   = document.getElementById("upcomingPaymentBlock");
     var emptyUpEl = document.getElementById("upcomingPaymentEmpty");
 
-    if (upcoming.length) {
-        var next    = upcoming[0];
+    if (nextUnpaid) {
+        var next    = nextUnpaid;
         var dueDate = new Date(next.date + "T00:00:00");
 
         var monthAbbr = dueDate.toLocaleDateString("en-GB", { month: "short" }).toUpperCase();
@@ -1553,17 +1729,18 @@ function loadMySavingsTab() {
 
     const data = getContribData();
 
-    // ---- Totals ----
-    const totalContrib = data.history
+    // ---- Use the unified wallet helpers ----
+    const wallet       = getContribBalance(data);        // total net (walletBalance)
+    const cycleSaved   = getCycleProgress(data);         // saved in current cycle only
+    const goal         = data.goal || 0;
+
+    const totalContrib = (data.history || [])
         .filter(function (e) { return e.type === "contribute"; })
         .reduce(function (s, e) { return s + e.amount; }, 0);
 
-    const totalWithdrawn = data.history
+    const totalWithdrawn = (data.history || [])
         .filter(function (e) { return e.type === "withdraw"; })
         .reduce(function (s, e) { return s + e.amount; }, 0);
-
-    const balance = totalContrib - totalWithdrawn;
-    const goal    = data.goal || 0;
 
     // ---- Stat Cards ----
     var elC = document.getElementById("savingsTotalContrib");
@@ -1574,12 +1751,12 @@ function loadMySavingsTab() {
     if (elC) elC.textContent = "₦" + totalContrib.toLocaleString("en-NG");
     if (elW) elW.textContent = "₦" + totalWithdrawn.toLocaleString("en-NG");
     if (elB) {
-        elB.textContent = "₦" + Math.max(0, balance).toLocaleString("en-NG");
-        elB.style.color = balance >= 0 ? "" : "#dc3545";
+        elB.textContent = "₦" + Math.max(0, wallet).toLocaleString("en-NG");
+        elB.style.color = wallet >= 0 ? "" : "#dc3545";
     }
     if (elG) elG.textContent = goal > 0 ? "₦" + goal.toLocaleString("en-NG") : "Not set";
 
-    // ---- Progress Bar ----
+    // ---- Progress Bar — uses cycle progress, not total wallet ----
     var fill        = document.getElementById("savingsProgressFill");
     var pctBadge    = document.getElementById("savingsGoalPctBadge");
     var savedEl     = document.getElementById("savingsProgressSaved");
@@ -1587,7 +1764,8 @@ function loadMySavingsTab() {
     var msgEl       = document.getElementById("savingsProgressMsg");
     var noGoalEl    = document.getElementById("savingsNoGoalNotice");
 
-    var pct = goal > 0 ? Math.min(100, Math.round((Math.max(0, balance) / goal) * 100)) : 0;
+    // Progress = how much saved in THIS cycle vs the goal
+    var pct = goal > 0 ? Math.min(100, Math.round((cycleSaved / goal) * 100)) : 0;
 
     if (fill) {
         fill.className = "contrib-progress-fill";
@@ -1600,7 +1778,6 @@ function loadMySavingsTab() {
 
     if (pctBadge) {
         pctBadge.textContent = pct + "%";
-        // Colour the badge to match progress
         pctBadge.className = "status";
         if      (pct >= 100) pctBadge.classList.add("active");
         else if (pct >= 50)  { pctBadge.style.background = "#eaf2ff"; pctBadge.style.color = "#0b2d89"; }
@@ -1609,14 +1786,15 @@ function loadMySavingsTab() {
         pctBadge.style.padding   = "6px 14px";
     }
 
-    if (savedEl) savedEl.textContent = "₦" + Math.max(0, balance).toLocaleString("en-NG");
+    // Show cycle saved (not total wallet) on the progress bar labels
+    if (savedEl) savedEl.textContent = "₦" + cycleSaved.toLocaleString("en-NG");
     if (goalEl)  goalEl.textContent  = goal > 0 ? "₦" + goal.toLocaleString("en-NG") : "—";
 
     if (msgEl) {
         if (pct >= 100)      msgEl.textContent = "🎉 Goal reached!";
         else if (goal <= 0)  msgEl.textContent = "";
         else {
-            var remaining = goal - Math.max(0, balance);
+            var remaining = Math.max(0, goal - cycleSaved);
             msgEl.textContent = "₦" + remaining.toLocaleString("en-NG") + " to go";
         }
     }
@@ -1730,6 +1908,7 @@ function openPaymentReceipt(paymentId) {
     if (!payment) return;
 
     var status = payment.status || "Upcoming";
+    var displayStatus = (status === "Completed" || status === "completed") ? "Paid" : status;
 
     // ---- Status banner ----
     var banner   = document.getElementById("pmtStatusBanner");
@@ -1738,10 +1917,10 @@ function openPaymentReceipt(paymentId) {
 
     if (banner && iconEl && textEl) {
         banner.className = "pmt-receipt-status-banner";
-        if (status === "Completed") {
+        if (status === "Paid" || status === "Completed" || status === "completed") {
             banner.classList.add("completed");
             iconEl.className = "bi bi-check-circle-fill";
-            textEl.textContent = "Payment Completed";
+            textEl.textContent = "Payment Paid";
         } else if (status === "Pending") {
             banner.classList.add("pending");
             iconEl.className = "bi bi-clock-fill";
@@ -1849,10 +2028,12 @@ function openPaymentReceipt(paymentId) {
 
             // Status colour map
             var statusColours = {
+                "Paid":      { bg: "#f0fdf4", color: "#16a34a", border: "#bbf7d0", icon: "✓" },
                 "Completed": { bg: "#f0fdf4", color: "#16a34a", border: "#bbf7d0", icon: "✓" },
                 "Pending":   { bg: "#fff7ed", color: "#d97706", border: "#fed7aa", icon: "⏳" },
                 "Upcoming":  { bg: "#eff6ff", color: "#2563eb", border: "#bfdbfe", icon: "📅" }
             };
+            var displayStatus = (status === "Completed" || status === "completed") ? "Paid" : status;
             var sc = statusColours[status] || statusColours["Upcoming"];
 
             // Build optional rows
@@ -1908,7 +2089,7 @@ function openPaymentReceipt(paymentId) {
                         '<div class="receipt-header-icon">🧾</div>' +
                         '<div><h2>Payment Receipt</h2><small>' + (payment.id || "") + '</small></div>' +
                     '</div>' +
-                    '<div class="status-banner">' + sc.icon + '&nbsp;' + status + '</div>' +
+                    '<div class="status-banner">' + sc.icon + '&nbsp;' + displayStatus + '</div>' +
                     '<div class="brand">🐷 AJO Savings</div>' +
                     '<div class="amount-wrap">' +
                         '<div class="amount-label">Payment Amount</div>' +
@@ -2074,105 +2255,126 @@ document.addEventListener("DOMContentLoaded", function () {
 // =========================================
 
 function openContribHistory() {
-    var data     = getContribData();
-    var history  = data.history.slice().reverse(); // newest first
-    var contribs = history.filter(function (e) { return e.type === "contribute"; });
+    var data    = getContribData();
+    // Full history newest-first (contributions AND withdrawals)
+    var history = data.history.slice().reverse();
 
-    var listEl   = document.getElementById("contribReceiptList");
     var countEl  = document.getElementById("contribReceiptCount");
+    var tbody    = document.getElementById("activityLogBody");
+    var emptyEl  = document.getElementById("activityLogEmpty");
+    var countTag = document.getElementById("activityLogCount");
+    var filterEl = document.getElementById("activityLogFilter");
+    var searchEl = document.getElementById("activityLogSearch");
+    var exportBtn = document.getElementById("activityLogExportBtn");
 
-    if (!listEl) return;
+    if (!tbody) return;
 
     // Update subtitle
     if (countEl) {
-        countEl.textContent = contribs.length + " contribution" +
-            (contribs.length !== 1 ? "s" : "") + " on record";
+        countEl.textContent = history.length + " entr" + (history.length !== 1 ? "ies" : "y") + " on record";
     }
 
-    // Empty state
-    if (!contribs.length) {
-        listEl.innerHTML =
-            '<div class="receipt-empty">' +
-                '<i class="bi bi-receipt"></i>' +
-                '<p>No contributions recorded yet.</p>' +
-            '</div>';
-    } else {
-        listEl.innerHTML = "";
+    function renderRows() {
+        var filterVal = filterEl ? filterEl.value : "all";
+        var searchVal = searchEl ? searchEl.value.toLowerCase().trim() : "";
 
-        contribs.forEach(function (entry, idx) {
-            // Generate a stable receipt reference from the entry id or a fallback
-            var ref = entry.id
-                ? "RCP-" + entry.id.replace("C-", "")
-                : "RCP-" + (Date.now() - idx * 1000);
+        var filtered = history.filter(function (e) {
+            var typeMatch = filterVal === "all" || e.type === filterVal;
+            var searchMatch = !searchVal || [
+                e.note || "", e.type || "", String(e.amount || ""), String(e.balanceAfter || "")
+            ].join(" ").toLowerCase().includes(searchVal);
+            return typeMatch && searchMatch;
+        });
 
-            var dateObj  = new Date(entry.date);
-            var dateStr  = dateObj.toLocaleDateString("en-GB", {
-                day: "2-digit", month: "long", year: "numeric"
+        if (countTag) {
+            countTag.textContent = filtered.length + " result" + (filtered.length !== 1 ? "s" : "");
+        }
+
+        if (!filtered.length) {
+            tbody.innerHTML = "";
+            if (emptyEl) emptyEl.classList.remove("d-none");
+            return;
+        }
+        if (emptyEl) emptyEl.classList.add("d-none");
+
+        tbody.innerHTML = filtered.map(function (e, i) {
+            var isContrib  = e.type === "contribute";
+            var dateObj    = new Date(e.date);
+            var dateStr    = dateObj.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+            var timeStr    = dateObj.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+            var amtStr     = (isContrib ? "+" : "−") + "₦" + Number(e.amount || 0).toLocaleString("en-NG");
+            var balStr     = "₦" + Number(e.balanceAfter || 0).toLocaleString("en-NG");
+            var amtColor   = isContrib ? "#16a34a" : "#dc2626";
+            var badgeBg    = isContrib ? "#dcfce7" : "#fee2e2";
+            var badgeColor = isContrib ? "#15803d" : "#b91c1c";
+            var badgeText  = isContrib ? "Contribution" : "Withdrawal";
+            var badgeIcon  = isContrib ? "bi-arrow-down-circle-fill" : "bi-arrow-up-circle-fill";
+            var rowBg      = i % 2 === 0 ? "#fff" : "#f9fafb";
+
+            return '<tr style="background:' + rowBg + ';border-bottom:1px solid #f1f5f9;">' +
+                '<td style="padding:10px 16px;color:#9ca3af;">' + (i + 1) + '</td>' +
+                '<td style="padding:10px 16px;">' +
+                    '<span style="background:' + badgeBg + ';color:' + badgeColor + ';font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;white-space:nowrap;">' +
+                        '<i class="bi ' + badgeIcon + ' me-1"></i>' + badgeText +
+                    '</span>' +
+                '</td>' +
+                '<td style="padding:10px 16px;color:#374151;max-width:220px;">' +
+                    '<span style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">' +
+                        escapeHtml(e.note || "—") +
+                    '</span>' +
+                '</td>' +
+                '<td style="padding:10px 16px;font-weight:700;color:' + amtColor + ';white-space:nowrap;">' + amtStr + '</td>' +
+                '<td style="padding:10px 16px;color:#0b2d89;font-weight:600;white-space:nowrap;">' + balStr + '</td>' +
+                '<td style="padding:10px 16px;color:#6b7280;white-space:nowrap;">' + dateStr + ' <span style="color:#9ca3af;">' + timeStr + '</span></td>' +
+            '</tr>';
+        }).join("");
+    }
+
+    // Wire up filter + search (clone to remove old listeners)
+    if (filterEl) {
+        var newFilter = filterEl.cloneNode(true);
+        filterEl.parentNode.replaceChild(newFilter, filterEl);
+        newFilter.value = "all";
+        newFilter.addEventListener("input", renderRows);
+    }
+    if (searchEl) {
+        var newSearch = searchEl.cloneNode(true);
+        searchEl.parentNode.replaceChild(newSearch, searchEl);
+        newSearch.value = "";
+        newSearch.addEventListener("input", renderRows);
+    }
+
+    // Wire up CSV export
+    if (exportBtn) {
+        var newExport = exportBtn.cloneNode(true);
+        exportBtn.parentNode.replaceChild(newExport, exportBtn);
+        newExport.addEventListener("click", function () {
+            var rows = [["#", "Type", "Note", "Amount", "Balance After", "Date", "Time"]];
+            history.forEach(function (e, i) {
+                var d = new Date(e.date);
+                rows.push([
+                    i + 1,
+                    e.type === "contribute" ? "Contribution" : "Withdrawal",
+                    '"' + (e.note || "").replace(/"/g, '""') + '"',
+                    (e.type === "contribute" ? "+" : "-") + (e.amount || 0),
+                    e.balanceAfter || 0,
+                    d.toLocaleDateString("en-GB"),
+                    d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })
+                ]);
             });
-            var timeStr  = dateObj.toLocaleTimeString("en-GB", {
-                hour: "2-digit", minute: "2-digit", second: "2-digit"
-            });
-
-            var amtStr   = "₦" + entry.amount.toLocaleString("en-NG");
-            var balStr   = "₦" + entry.balanceAfter.toLocaleString("en-NG");
-            var noteStr  = entry.note || "—";
-
-            var card = document.createElement("div");
-            card.className = "receipt-card";
-            card.innerHTML =
-                '<div class="receipt-card-stripe"></div>' +
-                '<div class="receipt-card-body">' +
-
-                    // Top: badge + amount
-                    '<div class="receipt-card-top">' +
-                        '<span class="receipt-type-badge contribute">' +
-                            '<i class="bi bi-arrow-up-circle-fill"></i> Contribution' +
-                        '</span>' +
-                        '<span class="receipt-amount contribute">' + amtStr + '</span>' +
-                    '</div>' +
-
-                    '<hr class="receipt-divider">' +
-
-                    // Detail grid
-                    '<div class="receipt-details">' +
-
-                        '<div class="receipt-detail-item">' +
-                            '<span class="receipt-detail-label">Receipt Ref</span>' +
-                            '<span class="receipt-detail-value" style="font-family:monospace;">' +
-                                escapeHtml(ref) +
-                            '</span>' +
-                        '</div>' +
-
-                        '<div class="receipt-detail-item">' +
-                            '<span class="receipt-detail-label">Balance After</span>' +
-                            '<span class="receipt-detail-value" style="color:#0b2d89;">' +
-                                balStr +
-                            '</span>' +
-                        '</div>' +
-
-                        '<div class="receipt-detail-item">' +
-                            '<span class="receipt-detail-label">Date</span>' +
-                            '<span class="receipt-detail-value">' + dateStr + '</span>' +
-                        '</div>' +
-
-                        '<div class="receipt-detail-item">' +
-                            '<span class="receipt-detail-label">Time</span>' +
-                            '<span class="receipt-detail-value">' + timeStr + '</span>' +
-                        '</div>' +
-
-                        '<div class="receipt-detail-item receipt-note-row">' +
-                            '<span class="receipt-detail-label">Note</span>' +
-                            '<span class="receipt-detail-value" style="font-weight:400;color:#6b7280;">' +
-                                escapeHtml(noteStr) +
-                            '</span>' +
-                        '</div>' +
-
-                    '</div>' +
-                '</div>';
-
-            listEl.appendChild(card);
+            var csv = rows.map(function (r) { return r.join(","); }).join("\n");
+            var blob = new Blob([csv], { type: "text/csv" });
+            var a    = document.createElement("a");
+            a.href   = URL.createObjectURL(blob);
+            a.download = "activity-log-" + new Date().toISOString().slice(0, 10) + ".csv";
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(a.href);
         });
     }
+
+    renderRows();
 
     // Open the modal
     var modalEl = document.getElementById("contribHistoryModal");
@@ -2264,10 +2466,14 @@ function renderNotifPanel() {
     // Count unread
     var unread = list.filter(function (n) { return !n.read; }).length;
 
-    if (badgeEl) {
-        badgeEl.textContent  = unread > 9 ? "9+" : String(unread);
-        badgeEl.style.display = unread > 0 ? "block" : "none";
-    }
+    // Sync both desktop and mobile badges
+    ['notifBadge', 'notifBadgeMobile'].forEach(function (id) {
+        var b = document.getElementById(id);
+        if (b) {
+            b.textContent   = unread > 9 ? '9+' : String(unread);
+            b.style.display = unread > 0 ? 'block' : 'none';
+        }
+    });
 
     // Clear existing items (keep empty placeholder)
     Array.from(listEl.querySelectorAll(".notif-item")).forEach(function (el) {
@@ -2377,7 +2583,7 @@ function checkPaymentNotifications() {
     var threshold = prefs.daysBefore || 7;
 
     payments.forEach(function (p) {
-        if (p.status === "Completed") return;
+        if (p.status === "Paid" || p.status === "Completed" || p.status === "completed") return;
         if (!p.date) return;
 
         var due  = new Date(p.date + "T00:00:00");
@@ -2435,34 +2641,61 @@ function checkGoalNotification() {
 // ---- Wire up bell button + panel toggle ----
 
 function initNotifBell() {
-    var bellBtn  = document.getElementById("notifBellBtn");
-    var panel    = document.getElementById("notifPanel");
-    var clearBtn = document.getElementById("notifClearBtn");
+    // Wire both desktop and mobile bells
+    var bells = [
+        { btnId: 'notifBellBtn',       badgeId: 'notifBadge',       panelId: 'notifPanel' },
+        { btnId: 'notifBellBtnMobile', badgeId: 'notifBadgeMobile', panelId: 'notifPanel' }
+    ];
 
-    if (!bellBtn || !panel) return;
+    var panel   = document.getElementById('notifPanel');
+    var clearBtn = document.getElementById('notifClearBtn');
 
-    // Toggle panel open/closed
-    bellBtn.addEventListener("click", function (e) {
-        e.stopPropagation();
-        var isOpen = panel.classList.contains("open");
-        panel.classList.toggle("open", !isOpen);
+    if (!panel) return;
 
-        // Mark all as read when panel opens
-        if (!isOpen) {
-            markAllNotifsRead();
+    bells.forEach(function (b) {
+        var btn   = document.getElementById(b.btnId);
+        var badge = document.getElementById(b.badgeId);
+
+        if (!btn) return;
+
+        // Keep mobile badge in sync with desktop badge count
+        if (badge) {
+            var list   = getStoredNotifs();
+            var unread = list.filter(function (n) { return !n.read; }).length;
+            badge.textContent  = unread > 9 ? '9+' : String(unread);
+            badge.style.display = unread > 0 ? 'block' : 'none';
         }
+
+        btn.addEventListener('click', function (e) {
+            e.stopPropagation();
+
+            // Move panel next to whichever bell was clicked
+            var wrap = btn.parentElement;
+            if (wrap && !wrap.contains(panel)) {
+                wrap.appendChild(panel);
+            }
+
+            var isOpen = panel.classList.contains('open');
+            panel.classList.toggle('open', !isOpen);
+
+            if (!isOpen) markAllNotifsRead();
+        });
     });
 
     // Close panel when clicking outside
-    document.addEventListener("click", function (e) {
-        if (!panel.contains(e.target) && e.target !== bellBtn) {
-            panel.classList.remove("open");
+    document.addEventListener('click', function (e) {
+        var bellBtns = document.querySelectorAll('#notifBellBtn, #notifBellBtnMobile');
+        var clickedBell = false;
+        bellBtns.forEach(function (b) { if (b.contains(e.target)) clickedBell = true; });
+
+        if (!panel.contains(e.target) && !clickedBell) {
+            panel.classList.remove('open');
         }
     });
 
     // Clear all button
     if (clearBtn) {
-        clearBtn.addEventListener("click", function (e) {
+        clearBtn.addEventListener('click', function (e) {
             e.stopPropagation();
             clearAllNotifs();
         });

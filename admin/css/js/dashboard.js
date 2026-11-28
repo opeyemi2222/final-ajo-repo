@@ -34,7 +34,7 @@ const logoutButton = document.querySelector('[data-logout]');
 if (logoutButton) {
     logoutButton.addEventListener('click', () => {
         localStorage.removeItem('isLoggedIn');
-        window.location.href = 'index.html';
+        window.location.href = 'adminlogin.html';
     });
 }
 

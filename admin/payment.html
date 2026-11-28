@@ -6,35 +6,292 @@
   <title>Payments | AJO SAVE Admin</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./css/dashboard.css" />
-  <link rel="stylesheet" href="./css/payment.css" />
-  <script src="./js/data.js"></script>
-  <script src="./js/dashboard.js" defer></script>
-  <script src="./js/payment.js" defer></script>
+  <style>
+    /* ── Two-column payment layout ─────────────────────────── */
+    .payment-layout {
+      display: flex;
+      gap: 20px;
+      align-items: flex-start;
+    }
+
+    /* Left — pending table */
+    .payment-main {
+      flex: 1;
+      min-width: 0;
+    }
+
+    /* Right — paid history panel */
+    .payment-history-panel {
+      width: 320px;
+      flex-shrink: 0;
+      background: var(--surface, #fff);
+      border: 1.5px solid var(--border, #e1e6ef);
+      border-radius: 14px;
+      overflow: hidden;
+      position: sticky;
+      top: 80px;
+      max-height: calc(100vh - 120px);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .panel-header {
+      padding: 16px 18px 12px;
+      border-bottom: 1.5px solid var(--border, #e1e6ef);
+      background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
+    }
+
+    .panel-header h6 {
+      color: #fff;
+      font-weight: 700;
+      font-size: 14px;
+      margin: 0 0 2px;
+    }
+
+    .panel-header small {
+      color: rgba(255,255,255,.7);
+      font-size: 11.5px;
+    }
+
+    /* Member list inside panel */
+    .panel-member-list {
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .panel-member-item {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 12px 16px;
+      cursor: pointer;
+      border-bottom: 1px solid var(--border-light, #f1f5f9);
+      transition: background .15s;
+    }
+
+    .panel-member-item:hover,
+    .panel-member-item.active {
+      background: var(--primary-light, #eaf2ff);
+    }
+
+    .panel-member-item.active .panel-member-name {
+      color: var(--primary, #1e3a8a);
+    }
+
+    .panel-member-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #1e3a8a, #2563eb);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+
+    .panel-member-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .panel-member-name {
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--text, #172033);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .panel-member-email {
+      font-size: 11px;
+      color: var(--muted, #6b7280);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .panel-member-badge {
+      background: #dcfce7;
+      color: #15803d;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 20px;
+      white-space: nowrap;
+    }
+
+    /* Drill-down: member payment history inside panel */
+    .panel-drill {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    .panel-drill-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border, #e1e6ef);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .panel-drill-back {
+      background: none;
+      border: none;
+      color: var(--primary, #1e3a8a);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .panel-drill-back:hover { opacity: .7; }
+
+    .panel-drill-name {
+      font-weight: 700;
+      font-size: 13.5px;
+      color: var(--text, #172033);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .panel-drill-list {
+      overflow-y: auto;
+      flex: 1;
+      padding: 8px 0;
+    }
+
+    .panel-drill-item {
+      padding: 11px 16px;
+      border-bottom: 1px solid var(--border-light, #f1f5f9);
+    }
+
+    .panel-drill-item:last-child { border-bottom: none; }
+
+    .panel-drill-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .panel-drill-desc {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text, #172033);
+      flex: 1;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .panel-drill-amount {
+      font-size: 13px;
+      font-weight: 700;
+      color: #16a34a;
+      white-space: nowrap;
+    }
+
+    .panel-drill-meta {
+      font-size: 11px;
+      color: var(--muted, #6b7280);
+      margin-top: 3px;
+    }
+
+    .panel-empty {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--muted, #6b7280);
+      font-size: 13px;
+    }
+
+    .panel-empty i {
+      font-size: 2rem;
+      display: block;
+      margin-bottom: 10px;
+      opacity: .4;
+    }
+
+    /* Pending table styles */
+    .ref-code {
+      font-family: monospace; font-size: 11.5px;
+      color: var(--muted); background: var(--surface-2);
+      padding: 3px 8px; border-radius: 6px; display: inline-block;
+      max-width: 130px; overflow: hidden; text-overflow: ellipsis;
+      white-space: nowrap; vertical-align: middle;
+    }
+
+    .action-btns { display: flex; gap: 5px; align-items: center; }
+    .action-btns .btn {
+      width: 32px; height: 32px; padding: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 8px; font-size: 13px;
+    }
+
+    .stat-card { gap: 12px; }
+    .stat-card > div:first-child { min-width: 0; flex: 1; }
+    .stat-card h3 { font-size: 22px; word-break: break-all; }
+
+    /* Responsive — stack below 1100px */
+    @media (max-width: 1099px) {
+      .payment-layout { flex-direction: column; }
+      .payment-history-panel {
+        width: 100%;
+        position: static;
+        max-height: 420px;
+      }
+    }
+
+    /* Dark mode */
+    body.dark .payment-history-panel {
+      background: var(--surface, #1a1d27);
+      border-color: var(--border, #2e3347);
+    }
+    body.dark .panel-member-item:hover,
+    body.dark .panel-member-item.active {
+      background: var(--primary-light, #1e2d55);
+    }
+    body.dark .panel-drill-item {
+      border-color: var(--border, #2e3347);
+    }
+  </style>
 </head>
 <body>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
 <div class="wrapper">
 
-  <!-- ── Sidebar ── -->
+  <!-- ═══ SIDEBAR ═══ -->
   <aside class="sidebar" id="sidebar">
-    <div class="logo"><i class="fa-solid fa-piggy-bank"></i><h2>AJO SAVE</h2></div>
+    <div class="logo">
+      <div class="logo-icon"><i class="fa-solid fa-piggy-bank"></i></div>
+      <div><h2>AJO SAVE</h2><small>Admin Panel</small></div>
+    </div>
     <ul class="menu">
-      <li><a href="dashboard.html"><i class="fa-solid fa-house"></i><span>Dashboard</span></a></li>
-      <li><a href="member.html"><i class="fa-solid fa-users"></i><span>Members</span></a></li>
-      <li><a href="contributions.html"><i class="fa-solid fa-money-bill-wave"></i><span>Contributions</span></a></li>
-      <li class="active"><a href="payment.html"><i class="fa-solid fa-wallet"></i><span>Payments</span></a></li>
-      <li><a href="reports.html"><i class="fa-solid fa-chart-line"></i><span>Reports</span></a></li>
-      <li><a href="profile.html"><i class="fa-solid fa-user"></i><span>Profile</span></a></li>
+      <li><a href="dashboard.html" data-tooltip="Dashboard"><i class="fa-solid fa-house"></i><span>Dashboard</span></a></li>
+      <li><a href="member.html" data-tooltip="Members"><i class="fa-solid fa-users"></i><span>Members</span></a></li>
+      <li><a href="contributions.html" data-tooltip="Contributions"><i class="fa-solid fa-money-bill-wave"></i><span>Contributions</span></a></li>
+      <li class="active"><a href="payment.html" data-tooltip="Payments"><i class="fa-solid fa-wallet"></i><span>Payments</span></a></li>
+      <li><a href="reports.html" data-tooltip="Reports"><i class="fa-solid fa-chart-line"></i><span>Reports</span></a></li>
+      <li><a href="profile.html" data-tooltip="Profile"><i class="fa-solid fa-user-circle"></i><span>Profile</span></a></li>
     </ul>
-    <div style="position:absolute;bottom:0;left:0;right:0;padding:16px;">
-      <button data-logout class="btn btn-outline-light w-100" style="border-radius:10px;">
-        <i class="fa-solid fa-right-from-bracket me-2"></i>Logout
-      </button>
+    <div class="sidebar-footer">
+      <button class="btn-logout" data-logout><i class="fa-solid fa-right-from-bracket"></i> <span class="logout-label">Logout</span></button>
     </div>
   </aside>
 
-  <!-- ── Main ── -->
+  <!-- ═══ MAIN ═══ -->
   <main class="main">
     <header class="navbar">
       <div class="left-nav">
@@ -42,88 +299,123 @@
         <h3>Payments</h3>
       </div>
       <div class="search-box">
-        <i class="fa-solid fa-search"></i>
+        <i class="fa-solid fa-magnifying-glass"></i>
         <input type="text" id="searchPayment" placeholder="Search member or reference…" autocomplete="off" />
       </div>
       <div class="right-nav">
-        <button type="button" data-theme-toggle><i class="fa-solid fa-moon"></i></button>
-        <img src="https://i.pravatar.cc/100" alt="admin" />
+        <button data-theme-toggle><i class="fa-solid fa-moon"></i></button>
+        <div class="admin-avatar-initials" id="adminAvatar">A</div>
       </div>
     </header>
 
     <section class="content">
 
+      <!-- Page title -->
       <div class="page-title">
         <div>
           <h2>Payment Management</h2>
-          <p>All scheduled payments across every member — approve, complete or remove.</p>
+          <p>Review pending payments submitted by members and mark them as paid once confirmed.</p>
         </div>
       </div>
 
       <!-- Summary cards -->
-      <div class="cards mb-4">
-        <div class="stat-card">
-          <div><span>Total Payments</span><h3 id="sumTotal">—</h3></div>
-          <i class="fa-solid fa-wallet"></i>
+      <div class="cards">
+        <div class="stat-card blue">
+          <div class="stat-card-top"><span>Total Payments</span><div class="card-icon"><i class="fa-solid fa-wallet"></i></div></div>
+          <h3 id="sumTotal">—</h3>
         </div>
-        <div class="stat-card">
-          <div><span>Completed</span><h3 id="sumCompleted">—</h3></div>
-          <i class="fa-solid fa-circle-check" style="color:#059669;"></i>
+        <div class="stat-card green">
+          <div class="stat-card-top"><span>Paid</span><div class="card-icon"><i class="fa-solid fa-circle-check"></i></div></div>
+          <h3 id="sumCompleted">—</h3>
         </div>
-        <div class="stat-card">
-          <div><span>Pending</span><h3 id="sumPending">—</h3></div>
-          <i class="fa-solid fa-clock" style="color:#d97706;"></i>
-        </div>
-        <div class="stat-card">
-          <div><span>Upcoming</span><h3 id="sumUpcoming">—</h3></div>
-          <i class="fa-solid fa-calendar-days" style="color:#2563eb;"></i>
+        <div class="stat-card amber">
+          <div class="stat-card-top"><span>Pending</span><div class="card-icon"><i class="fa-solid fa-clock"></i></div></div>
+          <h3 id="sumPending">—</h3>
         </div>
       </div>
 
-      <!-- Filters -->
-      <div class="filter-area">
-        <select class="form-select" id="filterMember">
-          <option value="">All Members</option>
-        </select>
-        <select class="form-select" id="filterStatus">
-          <option value="">All Statuses</option>
-          <option value="Upcoming">Upcoming</option>
-          <option value="Pending">Pending</option>
-          <option value="Completed">Completed</option>
-        </select>
-        <input type="date" class="form-control" id="filterDate" />
-        <button class="btn btn-outline-secondary btn-sm" id="clearFiltersBtn">
-          <i class="fa-solid fa-xmark"></i> Clear
-        </button>
-      </div>
+      <!-- Two-column layout -->
+      <div class="payment-layout">
 
-      <!-- Table -->
-      <div class="table-card">
-        <div class="table-responsive">
-          <table class="table align-middle">
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Member</th>
-                <th>Reference</th>
-                <th>Payment</th>
-                <th>Amount</th>
-                <th>Due Date</th>
-                <th>Method</th>
-                <th>Status</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody id="paymentTableBody">
-              <tr><td colspan="9" class="text-center text-muted py-4">Loading…</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="text-center py-4 d-none" id="paymentEmpty">
-          <i class="fa-solid fa-wallet fa-2x text-muted mb-2 d-block"></i>
-          <p class="text-muted mb-0">No payment records found.</p>
-        </div>
-      </div>
+        <!-- ── LEFT: Pending payments table ── -->
+        <div class="payment-main">
+
+          <!-- Filters -->
+          <div class="filter-area">
+            <select class="form-select" id="filterMember"><option value="">All Members</option></select>
+            <input type="date" class="form-control" id="filterDate" />
+            <button class="btn btn-outline-secondary" id="clearFiltersBtn">
+              <i class="fa-solid fa-xmark me-1"></i>Clear
+            </button>
+          </div>
+
+          <!-- Pending table -->
+          <div class="table-card">
+            <div style="padding:14px 18px 10px;border-bottom:1.5px solid var(--border,#e1e6ef);display:flex;align-items:center;justify-content:space-between;">
+              <div>
+                <h6 style="font-weight:700;margin:0;font-size:14px;">Pending Payments</h6>
+                <small style="color:var(--muted);font-size:12px;">Member payments awaiting your confirmation</small>
+              </div>
+              <span class="badge-pending" id="pendingCountBadge" style="font-size:12px;">0</span>
+            </div>
+            <div class="table-responsive">
+              <table class="table align-middle">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Member</th>
+                    <th>Reference</th>
+                    <th>Description</th>
+                    <th>Amount</th>
+                    <th>Due Date</th>
+                    <th>Method</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="paymentTableBody">
+                  <tr><td colspan="8" class="text-center text-muted py-4">Loading…</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="text-center py-5 d-none" id="paymentEmpty">
+              <i class="fa-solid fa-circle-check fa-2x text-muted mb-3 d-block" style="color:#16a34a!important;opacity:.4;"></i>
+              <p class="fw-semibold mb-1" style="color:#16a34a;">All caught up!</p>
+              <p class="text-muted mb-0" style="font-size:13px;">No pending payments at the moment.</p>
+            </div>
+          </div>
+
+        </div><!-- end payment-main -->
+
+        <!-- ── RIGHT: Paid history panel ── -->
+        <div class="payment-history-panel" id="historyPanel">
+
+          <div class="panel-header">
+            <h6><i class="fa-solid fa-clock-rotate-left me-2"></i>Payment History</h6>
+            <small>Click a member to view their paid payments</small>
+          </div>
+
+          <!-- Member list view (default) -->
+          <div class="panel-member-list" id="panelMemberList">
+            <div class="panel-empty" id="panelMemberEmpty">
+              <i class="fa-solid fa-users"></i>
+              No payment history yet.
+            </div>
+          </div>
+
+          <!-- Drill-down view (hidden by default) -->
+          <div class="panel-drill d-none" id="panelDrill">
+            <div class="panel-drill-header">
+              <button class="panel-drill-back" id="panelDrillBack">
+                <i class="fa-solid fa-arrow-left"></i> Back
+              </button>
+              <span class="panel-drill-name" id="panelDrillName">—</span>
+            </div>
+            <div class="panel-drill-list" id="panelDrillList"></div>
+          </div>
+
+        </div><!-- end history panel -->
+
+      </div><!-- end payment-layout -->
 
     </section>
   </main>
@@ -132,17 +424,28 @@
 <!-- ── View Payment Modal ── -->
 <div class="modal fade" id="viewPaymentModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content" style="border-radius:16px;border:none;">
-      <div class="modal-header" style="background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;border-radius:16px 16px 0 0;">
-        <h5 class="modal-title">Payment Receipt</h5>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fa-solid fa-receipt me-2"></i>Payment Receipt</h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
-      <div class="modal-body p-4" id="viewPaymentBody">—</div>
-      <div class="modal-footer border-0 pt-0" id="viewPaymentFooter"></div>
+      <div class="modal-body" id="viewPaymentBody">—</div>
+      <div class="modal-footer" id="viewPaymentFooter">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+      </div>
     </div>
   </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"></script>
+<script src="./js/data.js"></script>
+<script src="./js/dashboard.js" defer></script>
+<script src="./js/payment.js" defer></script>
+<script>
+  document.getElementById('sidebarOverlay').addEventListener('click', function () {
+    document.getElementById('sidebar').classList.remove('show');
+    this.classList.remove('show');
+  });
+</script>
 </body>
 </html>

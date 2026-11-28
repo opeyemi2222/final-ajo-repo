@@ -204,33 +204,32 @@
 
             <header class="mobile-dashboard-header">
 
-
                 <button class="dashboard-menu-btn" id="dashboardMenuBtn" type="button">
-
                     <i class="bi bi-list"></i>
-
                 </button>
 
-
                 <div class="mobile-logo">
-
                     <i class="bi bi-piggy-bank-fill"></i>
-
-                    <span>
-                        AJO Savings
-                    </span>
-
+                    <span>AJO Savings</span>
                 </div>
 
+                <div class="mobile-header-right">
 
-                <div class="mobile-user-info">
+                    <!-- Bell — clones the dashboard bell panel on mobile -->
+                    <div class="notif-bell-wrap" id="notifBellWrapMobile">
+                        <button class="notif-bell-btn notif-bell-btn--sm" id="notifBellBtnMobile"
+                                type="button" aria-label="Notifications">
+                            <i class="bi bi-bell-fill"></i>
+                            <span class="notif-badge" id="notifBadgeMobile"></span>
+                        </button>
+                    </div>
 
-                    <div class="mobile-user-avatar" id="mobileHeaderAvatar"></div>
-
-                    <span class="mobile-user-name" id="mobileHeaderName"></span>
+                    <div class="mobile-user-info">
+                        <div class="mobile-user-avatar" id="mobileHeaderAvatar"></div>
+                        <span class="mobile-user-name" id="mobileHeaderName"></span>
+                    </div>
 
                 </div>
-
 
             </header>
 
@@ -328,6 +327,33 @@
 </div>
 
 
+
+                    <!-- =================================
+                         WALLET CARD
+                    ================================== -->
+                    <div class="wallet-card mb-4" id="walletCardDashboard">
+                        <div class="wallet-card-left">
+                            <div class="wallet-card-icon">
+                                <i class="bi bi-wallet2"></i>
+                            </div>
+                            <div>
+                                <span class="wallet-card-label">My Wallet</span>
+                                <div class="wallet-card-balance" id="walletBalanceDashboard">₦0</div>
+                                <span class="wallet-card-sub">Total net balance across all cycles</span>
+                            </div>
+                        </div>
+                        <div class="wallet-card-right">
+                            <div class="wallet-mini-stat">
+                                <span>Contributed</span>
+                                <strong id="walletTotalIn">₦0</strong>
+                            </div>
+                            <div class="wallet-mini-divider"></div>
+                            <div class="wallet-mini-stat">
+                                <span>Withdrawn</span>
+                                <strong id="walletTotalOut">₦0</strong>
+                            </div>
+                        </div>
+                    </div>
 
                     <!-- =================================
                          STATISTICS
@@ -543,7 +569,7 @@
                                     </div>
 
                                     <button type="button" class="view-all-btn" id="viewAllContribsBtn">
-                                        View All
+                                        View Full Activity
                                     </button>
 
                                 </div>
@@ -759,6 +785,30 @@
                         </div>
                     </div>
 
+                    <!-- Wallet card — contributions tab -->
+                    <div class="wallet-card mb-4" id="walletCardContribs">
+                        <div class="wallet-card-left">
+                            <div class="wallet-card-icon">
+                                <i class="bi bi-wallet2"></i>
+                            </div>
+                            <div>
+                                <span class="wallet-card-label">My Wallet</span>
+                                <div class="wallet-card-balance" id="walletBalanceContribs">₦0</div>
+                                <span class="wallet-card-sub">Available balance — independent of any goal cycle</span>
+                            </div>
+                        </div>
+                        <div class="wallet-card-right">
+                            <div class="wallet-mini-stat">
+                                <span>New This Cycle</span>
+                                <strong id="walletCycleSaved">₦0</strong>
+                            </div>
+                            <div class="wallet-mini-divider"></div>
+                            <div class="wallet-mini-stat">
+                                <span>Goal</span>
+                                <strong id="walletGoalAmt">Not set</strong>
+                            </div>
+                        </div>
+                    </div><!-- end wallet-card -->
 
                     <!-- ===== TOP ROW: Goal Setter + Action Form ===== -->
                     <div class="row g-4 mb-4">
@@ -847,6 +897,27 @@
                                         <span>Last payment</span>
                                         <strong id="planLastDate">—</strong>
                                     </div>
+                                </div>
+
+                                <!-- ── Bank Account Details ── -->
+                                <div class="plan-field">
+                                    <label class="contrib-label">
+                                        <i class="bi bi-bank2 me-1 text-primary"></i>
+                                        Withdrawal Account <span class="text-danger">*</span>
+                                    </label>
+                                    <div class="plan-account-row">
+                                        <input type="text" id="planAccountNumber" class="contrib-input"
+                                            placeholder="10-digit account number"
+                                            maxlength="10" inputmode="numeric"
+                                            style="padding-left:14px;">
+                                        <input type="text" id="planBankName" class="contrib-input"
+                                            placeholder="Bank name (e.g. GTBank)"
+                                            style="padding-left:14px;">
+                                    </div>
+                                    <small class="text-muted d-block mt-1" style="font-size:11.5px;">
+                                        <i class="bi bi-shield-lock me-1"></i>
+                                        Used for all withdrawals. You can update this anytime.
+                                    </small>
                                 </div>
 
                                 <!-- ── Activate Button ── -->
@@ -1374,7 +1445,7 @@
 
 
     <!-- =========================================
-         WITHDRAWAL METHOD MODAL
+         WITHDRAWAL MODAL
     ========================================== -->
 
     <div class="modal fade" id="withdrawMethodModal" tabindex="-1" aria-labelledby="withdrawMethodModalLabel" aria-hidden="true">
@@ -1385,7 +1456,7 @@
                 <div class="modal-header wd-modal-header">
                     <div class="wd-modal-title-wrap">
                         <div class="wd-modal-icon">
-                            <i class="bi bi-cash-coin"></i>
+                            <i class="bi bi-bank2"></i>
                         </div>
                         <div>
                             <h5 class="modal-title" id="withdrawMethodModalLabel">Withdrawal Request</h5>
@@ -1398,68 +1469,14 @@
                 <!-- Body -->
                 <div class="modal-body wd-modal-body">
 
-                    <!-- Step 1: Choose method -->
-                    <div id="wdStep1">
-                        <p class="wd-step-title">How would you like to receive your money?</p>
-
-                        <!-- Over 50k warning -->
-                        <div class="alert alert-warning d-none mb-3" id="wdCashBlockedAlert">
-                            <i class="bi bi-exclamation-triangle-fill me-2"></i>
-                            Withdrawals above <strong>₦50,000</strong> cannot be processed as cash. Please select <strong>Bank Transfer</strong>.
+                    <!-- Step 1: Bank details (shown when no saved account) -->
+                    <div id="wdStepDetails" class="d-none">
+                        <p class="wd-step-title">Enter your bank account details</p>
+                        <div class="alert alert-info mb-3" style="font-size:13px;">
+                            <i class="bi bi-info-circle-fill me-2"></i>
+                            These details will be saved and used for all future withdrawals.
                         </div>
-
-                        <div class="wd-method-tiles">
-
-                            <button type="button" class="wd-method-tile" id="wdPickCash">
-                                <div class="wd-method-tile-icon cash">
-                                    <i class="bi bi-cash-stack"></i>
-                                </div>
-                                <div class="wd-method-tile-body">
-                                    <strong>Cash</strong>
-                                    <small>Receive cash physically from the AJO administrator.</small>
-                                </div>
-                                <i class="bi bi-chevron-right wd-tile-arrow"></i>
-                            </button>
-
-                            <button type="button" class="wd-method-tile" id="wdPickTransfer">
-                                <div class="wd-method-tile-icon transfer">
-                                    <i class="bi bi-bank2"></i>
-                                </div>
-                                <div class="wd-method-tile-body">
-                                    <strong>Bank Transfer</strong>
-                                    <small>Receive directly into your bank account.</small>
-                                </div>
-                                <i class="bi bi-chevron-right wd-tile-arrow"></i>
-                            </button>
-
-                        </div>
-                    </div>
-
-                    <!-- Step 2a: Cash confirmation -->
-                    <div id="wdStepCash" class="d-none">
-                        <button type="button" class="wd-back-btn" id="wdBackFromCash">
-                            <i class="bi bi-arrow-left"></i> Back
-                        </button>
-                        <div class="wd-cash-info" id="wdCashInfo">
-                            <!-- Populated by JS -->
-                        </div>
-                        <button type="button" class="plan-activate-btn mt-3" id="wdConfirmCash">
-                            <i class="bi bi-check-circle-fill me-2"></i>Confirm Cash Withdrawal
-                        </button>
-                    </div>
-
-                    <!-- Step 2b: Transfer form -->
-                    <div id="wdStepTransfer" class="d-none">
-                        <button type="button" class="wd-back-btn" id="wdBackFromTransfer">
-                            <i class="bi bi-arrow-left"></i> Back
-                        </button>
-                        <p class="wd-step-title mt-2">Enter your bank details</p>
-
                         <div class="wd-form">
-                            <div class="mb-3">
-                                <label class="contrib-label" for="wdAccountName">Account Name <span class="text-danger">*</span></label>
-                                <input type="text" id="wdAccountName" class="form-control" placeholder="e.g. John Adewale Ojo">
-                            </div>
                             <div class="mb-3">
                                 <label class="contrib-label" for="wdAccountNumber">Account Number <span class="text-danger">*</span></label>
                                 <input type="text" id="wdAccountNumber" class="form-control" placeholder="10-digit account number" maxlength="10" inputmode="numeric">
@@ -1468,31 +1485,32 @@
                                 <label class="contrib-label" for="wdBankName">Bank Name <span class="text-danger">*</span></label>
                                 <input type="text" id="wdBankName" class="form-control" placeholder="e.g. First Bank, GTBank">
                             </div>
-                            <div class="mb-3">
-                                <label class="contrib-label" for="wdWhatsapp">
-                                    WhatsApp Number <span class="text-danger">*</span>
-                                    <span class="text-muted fw-normal ms-1" style="font-size:11px;">(for identity verification video call)</span>
-                                </label>
-                                <div class="input-group">
-                                    <span class="input-group-text"><i class="bi bi-whatsapp text-success"></i></span>
-                                    <input type="tel" id="wdWhatsapp" class="form-control" placeholder="e.g. 08012345678" inputmode="tel">
-                                </div>
-                                <div class="form-text">
-                                    <i class="bi bi-shield-check text-success me-1"></i>
-                                    We'll contact you on WhatsApp to confirm your identity before processing the transfer.
-                                </div>
-                            </div>
                         </div>
-
-                        <button type="button" class="plan-activate-btn" id="wdConfirmTransfer">
-                            <i class="bi bi-send-fill me-2"></i>Submit Transfer Request
+                        <button type="button" class="plan-activate-btn" id="wdSaveDetailsBtn">
+                            <i class="bi bi-arrow-right-circle-fill me-2"></i>Continue
                         </button>
+                    </div>
+
+                    <!-- Step 2: Confirm withdrawal to saved account -->
+                    <div id="wdStepConfirm" class="d-none">
+                        <p class="wd-step-title">Confirm withdrawal</p>
+                        <div class="wd-confirm-card" id="wdConfirmCard">
+                            <!-- Populated by JS -->
+                        </div>
+                        <div class="d-flex gap-2 mt-3">
+                            <button type="button" class="btn btn-outline-secondary flex-grow-1" id="wdChangeAccountBtn">
+                                <i class="bi bi-pencil me-1"></i>Change Account
+                            </button>
+                            <button type="button" class="plan-activate-btn flex-grow-1" id="wdConfirmWithdrawBtn">
+                                <i class="bi bi-send-fill me-2"></i>Confirm Withdrawal
+                            </button>
+                        </div>
                     </div>
 
                     <!-- Step 3: Success -->
                     <div id="wdStepSuccess" class="d-none">
                         <div class="wd-success">
-                            <div class="wd-success-icon" id="wdSuccessIcon">
+                            <div class="wd-success-icon transfer">
                                 <i class="bi bi-check-circle-fill"></i>
                             </div>
                             <h5 id="wdSuccessTitle">Request Submitted</h5>
@@ -1689,37 +1707,68 @@
 
 
     <!-- =========================================
-         CONTRIBUTION RECEIPT HISTORY MODAL
+         FULL ACTIVITY LOG MODAL
     ========================================== -->
-
     <div class="modal fade" id="contribHistoryModal" tabindex="-1" aria-labelledby="contribHistoryModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
-            <div class="modal-content receipt-modal-content">
+            <div class="modal-content" style="border-radius:16px;border:none;overflow:hidden;">
 
                 <!-- Header -->
-                <div class="modal-header receipt-modal-header">
-                    <div class="receipt-modal-title-wrap">
-                        <div class="receipt-modal-icon">
-                            <i class="bi bi-receipt-cutoff"></i>
+                <div class="modal-header" style="background:linear-gradient(135deg,#0b2d89,#1a4fc4);color:#fff;border:none;padding:16px 20px;">
+                    <div class="d-flex align-items-center gap-3">
+                        <div style="width:40px;height:40px;border-radius:10px;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">
+                            <i class="bi bi-clock-history"></i>
                         </div>
                         <div>
-                            <h5 class="modal-title" id="contribHistoryModalLabel">Contribution History</h5>
-                            <small id="contribReceiptCount">Loading...</small>
+                            <h5 class="modal-title mb-0 fw-bold" id="contribHistoryModalLabel" style="font-size:15px;color:#fff;">Full Activity Log</h5>
+                            <small id="contribReceiptCount" style="opacity:.75;font-size:12px;">Loading…</small>
                         </div>
                     </div>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
 
-                <!-- Body -->
-                <div class="modal-body receipt-modal-body" id="contribReceiptList">
-                    <!-- Receipts rendered by JS -->
+                <!-- Filter row -->
+                <div style="padding:12px 20px;background:#f8fafc;border-bottom:1px solid #e1e6ef;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                    <select id="activityLogFilter" class="form-select form-select-sm" style="width:auto;min-width:130px;border-radius:8px;font-size:13px;">
+                        <option value="all">All Activity</option>
+                        <option value="contribute">Contributions only</option>
+                        <option value="withdraw">Withdrawals only</option>
+                    </select>
+                    <input type="text" id="activityLogSearch" class="form-control form-control-sm" placeholder="Search note, amount…" style="width:auto;flex:1;min-width:160px;border-radius:8px;font-size:13px;">
+                    <span id="activityLogCount" style="font-size:12px;color:#6b7280;white-space:nowrap;"></span>
+                </div>
+
+                <!-- Body — table -->
+                <div class="modal-body p-0" style="background:#fff;">
+                    <div class="table-responsive">
+                        <table class="table mb-0" style="font-size:13px;" id="activityLogTable">
+                            <thead style="background:#f1f5f9;position:sticky;top:0;z-index:1;">
+                                <tr>
+                                    <th style="padding:10px 16px;font-weight:700;color:#374151;border:none;white-space:nowrap;">#</th>
+                                    <th style="padding:10px 16px;font-weight:700;color:#374151;border:none;">Type</th>
+                                    <th style="padding:10px 16px;font-weight:700;color:#374151;border:none;">Note</th>
+                                    <th style="padding:10px 16px;font-weight:700;color:#374151;border:none;white-space:nowrap;">Amount</th>
+                                    <th style="padding:10px 16px;font-weight:700;color:#374151;border:none;white-space:nowrap;">Balance After</th>
+                                    <th style="padding:10px 16px;font-weight:700;color:#374151;border:none;white-space:nowrap;">Date &amp; Time</th>
+                                </tr>
+                            </thead>
+                            <tbody id="activityLogBody">
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <!-- Empty state -->
+                    <div class="text-center py-5 d-none" id="activityLogEmpty">
+                        <i class="bi bi-clock-history" style="font-size:2.5rem;color:#d1d5db;display:block;margin-bottom:10px;"></i>
+                        <p class="text-muted mb-0" style="font-size:13px;">No activity recorded yet.</p>
+                    </div>
                 </div>
 
                 <!-- Footer -->
-                <div class="modal-footer receipt-modal-footer">
+                <div class="modal-footer" style="background:#f8fafc;border-top:1px solid #e1e6ef;padding:12px 20px;">
                     <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
-                    <button type="button" class="btn btn-primary btn-sm" onclick="openTab('contributions'); document.getElementById('contribHistoryModal') && bootstrap.Modal.getInstance(document.getElementById('contribHistoryModal')) && bootstrap.Modal.getInstance(document.getElementById('contribHistoryModal')).hide();">
-                        <i class="bi bi-clock-history me-1"></i> Full Activity Log
+                    <button type="button" class="btn btn-primary btn-sm" id="activityLogExportBtn">
+                        <i class="bi bi-download me-1"></i>Export CSV
                     </button>
                 </div>
 

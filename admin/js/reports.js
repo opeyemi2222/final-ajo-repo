@@ -104,10 +104,9 @@ function buildStatusChart() {
     if (!ctx) return;
 
     var all       = getAllPayments();
-    var completed = all.filter(function (p) { return p.status === 'Completed'; }).length;
-    var pending   = all.filter(function (p) { return p.status === 'Pending';   }).length;
-    var upcoming  = all.filter(function (p) { return p.status === 'Upcoming';  }).length;
-    var total     = all.length;
+    var paid      = all.filter(function (p) { return p.status === 'Paid' || p.status === 'Completed' || p.status === 'completed'; }).length;
+    var pending   = all.filter(function (p) { return p.status === 'Pending' || p.status === 'pending'; }).length;
+    var total     = paid + pending;
 
     if (!total) {
         ctx.parentElement.innerHTML +=
@@ -118,10 +117,10 @@ function buildStatusChart() {
     new Chart(ctx, {
         type: 'doughnut',
         data: {
-            labels: ['Completed', 'Pending', 'Upcoming'],
+            labels: ['Paid', 'Pending'],
             datasets: [{
-                data:            [completed, pending, upcoming],
-                backgroundColor: [GREEN, AMBER, BLUE],
+                data:            [paid, pending],
+                backgroundColor: [GREEN, AMBER],
                 borderWidth:     0,
                 hoverOffset:     6
             }]
@@ -149,9 +148,8 @@ function buildStatusChart() {
     var legendEl = document.getElementById('statusLegend');
     if (legendEl) {
         var items = [
-            { label: 'Completed', count: completed, color: GREEN },
-            { label: 'Pending',   count: pending,   color: AMBER },
-            { label: 'Upcoming',  count: upcoming,  color: BLUE  }
+            { label: 'Paid',    count: paid,    color: GREEN },
+            { label: 'Pending', count: pending, color: AMBER }
         ];
         legendEl.innerHTML = items.map(function (item) {
             var pct = total > 0 ? Math.round((item.count / total) * 100) : 0;
@@ -211,22 +209,28 @@ function buildTopContribs() {
         return;
     }
 
-    var medals = ['🥇', '🥈', '🥉'];
-
     tbody.innerHTML = rows.map(function (r, i) {
-        var rank  = i < 3 ? medals[i] : (i + 1);
+        var rank  = i < 3 ? ['🥇','🥈','🥉'][i] : '<span style="color:var(--muted);font-weight:700;">' + (i + 1) + '</span>';
         var badge = r.active
-            ? '<span class="badge bg-success">Active</span>'
-            : '<span class="badge bg-secondary">No activity</span>';
+            ? '<span class="badge-active">Active</span>'
+            : '<span class="badge-inactive">Inactive</span>';
+        var initials = r.name.split(' ').slice(0,2).map(function(w){return w[0]||'';}).join('').toUpperCase();
         return '<tr>' +
-            '<td>' + rank + '</td>' +
-            '<td><strong>' + r.name + '</strong>' +
-                '<div style="font-size:11px;color:#94a3b8;">' + r.email + '</div></td>' +
-            '<td style="font-family:monospace;font-size:11px;color:#64748b;">' + fmtMemberId(r.memberId) + '</td>' +
-            '<td style="font-weight:700;color:' + GREEN + ';">' + fmtMoney(r.totalIn) + '</td>' +
-            '<td style="color:' + RED + ';">' + fmtMoney(r.totalOut) + '</td>' +
-            '<td style="font-weight:700;color:' + BLUE + ';">' + fmtMoney(r.balance) + '</td>' +
-            '<td>' + r.payments + '</td>' +
+            '<td><span class="rank-medal">' + rank + '</span></td>' +
+            '<td>' +
+                '<div class="top-member-cell">' +
+                    '<div class="top-initials">' + initials + '</div>' +
+                    '<div>' +
+                        '<strong style="font-size:13.5px;display:block;">' + r.name + '</strong>' +
+                        '<small style="color:var(--muted);font-size:11.5px;">' + r.email + '</small>' +
+                    '</div>' +
+                '</div>' +
+            '</td>' +
+            '<td><span style="font-family:monospace;font-size:12px;color:var(--muted);">' + fmtMemberId(r.memberId) + '</span></td>' +
+            '<td class="amount-green">' + fmtMoney(r.totalIn) + '</td>' +
+            '<td class="amount-red">' + fmtMoney(r.totalOut) + '</td>' +
+            '<td class="amount-blue">' + fmtMoney(r.balance) + '</td>' +
+            '<td style="color:var(--muted);">' + r.payments + '</td>' +
             '<td>' + badge + '</td>' +
         '</tr>';
     }).join('');
@@ -267,7 +271,7 @@ function exportCsv() {
             r.totalOut,
             r.balance,
             r.payments,
-            r.active ? 'Active' : 'No activity'
+            r.active ? 'Active' : 'Inactive'
         ]);
     });
 

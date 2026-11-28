@@ -1,25 +1,39 @@
 /* ============================================================
+/* ============================================================
    AJO SAVE — ADMIN DASHBOARD  (admin/js/dashboard.js)
    ============================================================ */
 
-// ── Sidebar toggle ───────────────────────────────────────────
+// ── Admin avatar init ────────────────────────────────────────
+function initAdminAvatar() {
+    var adminUser = JSON.parse(localStorage.getItem('ajoUser') || '{}');
+    var avatarEl  = document.getElementById('adminAvatar');
+    if (!avatarEl) return;
+
+    var initials = ((adminUser.firstName || '').charAt(0) +
+                    (adminUser.lastName  || '').charAt(0)).toUpperCase() || 'A';
+    avatarEl.textContent = initials;
+}
+
+// ── Sidebar toggle (with overlay support) ───────────────────
 var menuBtn = document.getElementById('menuBtn');
-var sidebar = document.getElementById('sidebar');
+var sidebar  = document.getElementById('sidebar');
+var overlay  = document.getElementById('sidebarOverlay');
 
 if (menuBtn && sidebar) {
+    // Restore persisted collapsed state on desktop
+    if (window.innerWidth > 992 && localStorage.getItem('ajoSidebarCollapsed') === 'true') {
+        sidebar.classList.add('collapsed');
+    }
+
     menuBtn.addEventListener('click', function () {
         if (window.innerWidth <= 992) {
-            sidebar.classList.toggle('show');
+            // Mobile: slide in / out with overlay
+            var open = sidebar.classList.toggle('show');
+            if (overlay) overlay.classList.toggle('show', open);
         } else {
-            sidebar.classList.toggle('hide');
-        }
-    });
-    document.addEventListener('click', function (e) {
-        if (window.innerWidth <= 992 &&
-            sidebar.classList.contains('show') &&
-            !sidebar.contains(e.target) &&
-            !menuBtn.contains(e.target)) {
-            sidebar.classList.remove('show');
+            // Desktop: toggle icon-only collapsed mode
+            var isCollapsed = sidebar.classList.toggle('collapsed');
+            localStorage.setItem('ajoSidebarCollapsed', isCollapsed);
         }
     });
 }
@@ -28,7 +42,7 @@ if (menuBtn && sidebar) {
 document.querySelectorAll('[data-logout]').forEach(function (btn) {
     btn.addEventListener('click', function () {
         localStorage.removeItem('isLoggedIn');
-        window.location.replace('index.html');
+        window.location.replace('adminlogin.html');
     });
 });
 
@@ -77,30 +91,32 @@ function loadStats() {
 
 // ── Recent contributions ─────────────────────────────────────
 function loadRecentContribs() {
-    var tbody = document.getElementById('recentContribsBody');
-    if (!tbody) return;
+    var container = document.getElementById('recentContribsBody');
+    if (!container) return;
 
-    var all     = getAllContributions();
-    var recent  = all.slice(0, 6);
+    var all    = getAllContributions();
+    var recent = all.slice(0, 6);
 
     if (!recent.length) {
-        tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">No contributions yet.</td></tr>';
+        container.innerHTML = '<p class="text-center text-muted py-3" style="font-size:13px;">No contributions yet.</p>';
         return;
     }
 
-    tbody.innerHTML = recent.map(function (e) {
-        var isContrib = e.type === 'contribute';
-        var badge     = isContrib
-            ? '<span class="badge" style="background:#d1fae5;color:#065f46;">Contribution</span>'
-            : '<span class="badge" style="background:#fee2e2;color:#991b1b;">Withdrawal</span>';
-        var amtColor  = isContrib ? '#059669' : '#dc2626';
-        var sign      = isContrib ? '+' : '−';
-        return '<tr>' +
-            '<td><strong>' + (e.memberName || e.email) + '</strong></td>' +
-            '<td style="color:' + amtColor + ';font-weight:700;">' + sign + fmtMoney(e.amount) + '</td>' +
-            '<td>' + badge + '</td>' +
-            '<td style="font-size:12px;color:#64748b;">' + fmtDate(e.date) + '</td>' +
-        '</tr>';
+    container.innerHTML = recent.map(function (e) {
+        var isIn   = e.type === 'contribute';
+        var cls    = isIn ? 'in' : 'out';
+        var icon   = isIn ? 'fa-arrow-down' : 'fa-arrow-up';
+        var sign   = isIn ? '+' : '−';
+        var name   = e.memberName || e.email || '—';
+        var initials = name.split(' ').slice(0,2).map(function(w){return w[0]||'';}).join('').toUpperCase() || '?';
+        return '<div class="contrib-row">' +
+            '<div class="contrib-avatar ' + cls + '"><i class="fa-solid ' + icon + '"></i></div>' +
+            '<div class="contrib-info">' +
+                '<strong>' + name + '</strong>' +
+                '<small>' + fmtDate(e.date) + ' &nbsp;·&nbsp; ' + (isIn ? 'Contribution' : 'Withdrawal') + '</small>' +
+            '</div>' +
+            '<span class="contrib-amount ' + cls + '">' + sign + fmtMoney(e.amount) + '</span>' +
+        '</div>';
     }).join('');
 }
 
@@ -118,14 +134,13 @@ function loadPendingPayments() {
     }
 
     el.innerHTML = pending.map(function (p) {
-        return '<div class="contributor" style="flex-direction:column;align-items:flex-start;gap:2px;">' +
-            '<div style="display:flex;justify-content:space-between;width:100%;">' +
-                '<strong style="font-size:14px;">' + (p.memberName || p.email) + '</strong>' +
-                '<span style="font-size:13px;font-weight:700;color:#d97706;">' + fmtMoney(p.amount) + '</span>' +
+        return '<div class="pending-item">' +
+            '<div class="pending-dot"></div>' +
+            '<div class="pending-info">' +
+                '<strong>' + (p.memberName || p.email) + '</strong>' +
+                '<span>' + (p.payment || 'Scheduled Payment') + ' &nbsp;·&nbsp; Due ' + fmtDate(p.date) + '</span>' +
             '</div>' +
-            '<div style="font-size:12px;color:#64748b;">' +
-                (p.payment || 'Scheduled Payment') + ' &middot; Due ' + fmtDate(p.date) +
-            '</div>' +
+            '<span class="pending-amt">' + fmtMoney(p.amount) + '</span>' +
         '</div>';
     }).join('');
 }
@@ -136,31 +151,37 @@ function loadRecentMembers() {
     if (!tbody) return;
 
     var accounts = getAccounts();
-
-    // Sort by createdAt descending, take latest 5
     var recent = accounts
         .slice()
         .sort(function (a, b) { return new Date(b.createdAt || 0) - new Date(a.createdAt || 0); })
         .slice(0, 5);
 
     if (!recent.length) {
-        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-3">No members registered yet.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">No members registered yet.</td></tr>';
         return;
     }
 
     tbody.innerHTML = recent.map(function (acc) {
-        var data    = getMemberContribData(acc.email);
-        var balance = Math.max(0, calcBalance(data));
+        var data     = getMemberContribData(acc.email);
+        var balance  = Math.max(0, calcBalance(data));
         var isActive = data.history && data.history.length > 0;
+        var initials = (acc.name || acc.email || '?').split(' ').slice(0,2).map(function(w){return w[0]||'';}).join('').toUpperCase();
         var badge    = isActive
-            ? '<span class="badge bg-success">Active</span>'
-            : '<span class="badge bg-secondary">No activity</span>';
+            ? '<span class="badge-active">Active</span>'
+            : '<span class="badge-inactive">Inactive</span>';
 
         return '<tr>' +
-            '<td><strong>' + (acc.name || '—') + '</strong></td>' +
-            '<td style="font-size:12px;color:#64748b;font-family:monospace;">' + fmtMemberId(acc.memberId) + '</td>' +
-            '<td style="font-size:13px;">' + (acc.email || '—') + '</td>' +
-            '<td style="font-size:12px;color:#64748b;">' + (acc.memberSince || fmtDate(acc.createdAt)) + '</td>' +
+            '<td>' +
+                '<div style="display:flex;align-items:center;gap:10px;">' +
+                    '<div class="member-initials">' + initials + '</div>' +
+                    '<div>' +
+                        '<strong style="font-size:13px;font-weight:600;display:block;">' + (acc.name || '—') + '</strong>' +
+                        '<small style="font-size:11.5px;color:var(--muted);">' + (acc.email || '') + '</small>' +
+                    '</div>' +
+                '</div>' +
+            '</td>' +
+            '<td><span class="m-id">' + fmtMemberId(acc.memberId) + '</span></td>' +
+            '<td style="font-size:12.5px;color:var(--muted);">' + (acc.memberSince || fmtDate(acc.createdAt) || '—') + '</td>' +
             '<td style="font-weight:700;">' + fmtMoney(balance) + '</td>' +
             '<td>' + badge + '</td>' +
         '</tr>';
@@ -230,19 +251,34 @@ if (notifBtn) {
 }
 
 // ── Boot ─────────────────────────────────────────────────────
-document.addEventListener('DOMContentLoaded', function () {
+document.addEventListener('DOMContentLoaded', async function () {
+    await ensureAdminDataLoaded();
+
     loadStats();
     loadRecentContribs();
     loadPendingPayments();
     loadRecentMembers();
 
-    // Update admin avatar from ajoUser if available
-    var adminUser = JSON.parse(localStorage.getItem('ajoUser') || '{}');
-    var avatarEl  = document.getElementById('adminAvatar');
-    if (avatarEl && adminUser.avatar) avatarEl.src = adminUser.avatar;
+    // Avatar + welcome (dashboard-specific)
+    initAdminAvatar();
 
+    window.addEventListener('adminDataChanged', function () {
+        loadStats();
+        loadRecentContribs();
+        loadPendingPayments();
+        loadRecentMembers();
+    });
+
+    var adminUser = JSON.parse(localStorage.getItem('ajoUser') || '{}');
     var welcomeEl = document.getElementById('welcomeMsg');
     if (welcomeEl && adminUser.firstName) {
         welcomeEl.textContent = 'Welcome back, ' + adminUser.firstName + ' 👋';
     }
+});
+
+// ── Generic DOMContentLoaded for non-dashboard pages ─────────
+// Handles avatar + logout + dark mode on every page that
+// includes dashboard.js but is NOT the dashboard itself.
+document.addEventListener('DOMContentLoaded', function () {
+    initAdminAvatar();
 });

@@ -12,6 +12,30 @@ function userKey(base) {
     } catch (e) { return base; }
 }
 
+// =========================================
+// SERVER SYNC — fire-and-forget
+// Pushes scheduledPayments + contribData to
+// the server after every write so the admin
+// dashboard sees live data.
+// =========================================
+var _pmtSyncTimer = null;
+function syncToServer() {
+    clearTimeout(_pmtSyncTimer);
+    _pmtSyncTimer = setTimeout(function () {
+        var u; try { u = JSON.parse(localStorage.getItem("user")) || {}; } catch (e) { u = {}; }
+        var email = (u.email || "").toLowerCase().trim();
+        if (!email) return;
+        var contribData, payments;
+        try { contribData = JSON.parse(localStorage.getItem(userKey("contribData"))) || { goal: 0, history: [] }; } catch (e) { contribData = { goal: 0, history: [] }; }
+        try { payments    = JSON.parse(localStorage.getItem(userKey("scheduledPayments"))) || []; }               catch (e) { payments    = []; }
+        fetch("http://localhost:3000/sync-user-data", {
+            method:  "POST",
+            headers: { "Content-Type": "application/json" },
+            body:    JSON.stringify({ email: email, contribData: contribData, payments: payments })
+        }).catch(function () {});
+    }, 400);
+}
+
 document.addEventListener("DOMContentLoaded", function () {
 
 
@@ -52,11 +76,35 @@ document.addEventListener("DOMContentLoaded", function () {
     // =================================
 
     function getPayments() {
-
         return JSON.parse(
             localStorage.getItem(userKey("scheduledPayments"))
         ) || [];
+    }
 
+    // =================================
+    // GET VISIBLE PAYMENTS
+    // Only show: all Paid payments +
+    // the single next unpaid (Pending/Upcoming).
+    // Everything else stays hidden until the
+    // current one is marked Paid by admin.
+    // =================================
+
+    function getVisiblePayments() {
+        var all = getPayments();
+
+        var sorted = all.slice().sort(function (a, b) {
+            return new Date(a.date + "T00:00:00") - new Date(b.date + "T00:00:00");
+        });
+
+        var paid   = sorted.filter(function (p) {
+            return p.status === "Paid" || p.status === "Completed" || p.status === "completed";
+        });
+        var unpaid = sorted.filter(function (p) {
+            return p.status !== "Paid" && p.status !== "Completed" && p.status !== "completed";
+        });
+
+        var next = unpaid.length ? [unpaid[0]] : [];
+        return next.concat(paid.slice().reverse());
     }
 
 
@@ -147,22 +195,21 @@ document.addEventListener("DOMContentLoaded", function () {
     function updateStatistics(payments) {
 
         totalPayments.textContent =
-            payments.length
-
+            payments.length;
 
         completedPayments.textContent =
             payments.filter(
                 payment =>
-                    payment.status === "Completed"
+                    payment.status === "Paid" ||
+                    payment.status === "Completed" ||
+                    payment.status === "completed"
             ).length;
-
 
         upcomingPayments.textContent =
             payments.filter(
                 payment =>
                     payment.status === "Upcoming"
             ).length;
-
 
         pendingPayments.textContent =
             payments.filter(
@@ -179,67 +226,30 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function displayPayments() {
 
+        // Use getVisiblePayments() — only completed + the single next unpaid
+        const payments = getVisiblePayments();
 
-        const payments =
-            getPayments();
+        const searchTerm  = paymentSearch.value.toLowerCase().trim();
+        const filterValue = paymentFilter.value;
 
+        const filteredPayments = payments.filter(payment => {
+            const searchableContent = [
+                payment.payment, payment.id, payment.amount,
+                payment.frequency, payment.date, payment.status, payment.note
+            ].join(" ").toLowerCase();
 
-        const searchTerm =
-            paymentSearch.value
-                .toLowerCase()
-                .trim();
-
-
-        const filterValue =
-            paymentFilter.value;
-
-
-        // FILTER PAYMENTS
-
-        const filteredPayments =
-            payments.filter(
-                payment => {
-
-
-                    const searchableContent = [
-
-                        payment.payment,
-
-                        payment.id,
-
-                        payment.amount,
-
-                        payment.frequency,
-
-                        payment.date,
-
-                        payment.status,
-
-                        payment.note
-
-                    ]
-                        .join(" ")
-                        .toLowerCase();
-
-
-                    const matchesSearch =
-                        searchableContent
-                            .includes(searchTerm);
-
-
-                    const matchesFilter =
-                        filterValue === "all" ||
-                        payment.status === filterValue;
-
-
-                    return (
-                        matchesSearch &&
-                        matchesFilter
-                    );
-
+            const matchesSearch = searchableContent.includes(searchTerm);
+            // "Paid" filter matches both "Paid" and legacy "Completed"
+            let matchesFilter = filterValue === "all";
+            if (!matchesFilter) {
+                if (filterValue === "Paid") {
+                    matchesFilter = payment.status === "Paid" || payment.status === "Completed" || payment.status === "completed";
+                } else {
+                    matchesFilter = payment.status === filterValue;
                 }
-            );
-
+            }
+            return matchesSearch && matchesFilter;
+        });
 
         // CLEAR TABLE
 
@@ -314,13 +324,11 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
                     <td>
-
-                        <span class="status ${payment.status.toLowerCase()}">
-
-                            ${payment.status}
-
-                        </span>
-
+                        ${(function() {
+                            var s = payment.status;
+                            var d = (s === "Completed" || s === "completed") ? "Paid" : s;
+                            return '<span class="status ' + d.toLowerCase() + '">' + d + '</span>';
+                        })()}
                     </td>
 
 
@@ -394,20 +402,26 @@ document.addEventListener("DOMContentLoaded", function () {
 // First update payment statuses
 updatePaymentStatuses();
 
+// Stats count all payments (accurate totals)
+const currentPayments = getPayments();
+updateStatistics(currentPayments);
 
-// Get updated payments
-const currentPayments =
-    getPayments();
-
-
-// Update statistics
-updateStatistics(
-    currentPayments
-);
-
-
-// Display payments
+// Display only shows completed + current next payment
 displayPayments();
+
+// ===== LIVE SYNC FROM ADMIN =====
+// Refreshes this page whenever the admin marks a payment
+// as Completed from the admin panel.
+window.addEventListener("storage", function (e) {
+    if (e.key === "adminPaymentUpdated" || e.key === "adminContributionUpdated") {
+        updateStatistics(getPayments());
+        displayPayments();
+    }
+    if (e.key && e.key.startsWith("scheduledPayments")) {
+        updateStatistics(getPayments());
+        displayPayments();
+    }
+});
 
 });
 
@@ -477,11 +491,12 @@ function viewPayment(paymentId) {
     // PAYMENT STATUS
     // =================================
 
-    let statusClass =
-        payment.status.toLowerCase();
-
     let statusText =
-        payment.status;
+        (payment.status === "Completed" || payment.status === "completed")
+            ? "Paid"
+            : payment.status;
+
+    let statusClass = statusText.toLowerCase();
 
 
     // =================================
@@ -610,7 +625,7 @@ function viewPayment(paymentId) {
                 <i class="bi bi-hourglass-split"></i>
                 <div>
                     <strong>Awaiting Admin Confirmation</strong>
-                    <p>Your payment has been submitted and is being reviewed. The administrator will confirm and mark it as completed.</p>
+                    <p>Your payment has been submitted and is being reviewed. The administrator will confirm and mark it as paid.</p>
                 </div>
             </div>
 
@@ -632,7 +647,7 @@ function viewPayment(paymentId) {
 
             `
             :
-            payment.status === "Completed"
+            payment.status === "Paid" || payment.status === "Completed" || payment.status === "completed"
             ?
             `
 
@@ -678,6 +693,15 @@ function viewPayment(paymentId) {
 // MARK PAYMENT AS PAID
 // =================================
 
+function notifyAdminContributionUpdate() {
+    try {
+        localStorage.setItem("adminContributionUpdated", String(Date.now()));
+    } catch (e) {}
+    try {
+        window.dispatchEvent(new CustomEvent("adminDataChanged"));
+    } catch (e) {}
+}
+
 function markPaymentAsPaid(paymentId) {
 
     let payments =
@@ -713,8 +737,7 @@ function markPaymentAsPaid(paymentId) {
     // =================================
 
     payments[paymentIndex].status =
-        "Completed";
-
+        "Paid";
 
     payments[paymentIndex].paidAt =
         new Date().toISOString();
@@ -736,25 +759,28 @@ function markPaymentAsPaid(paymentId) {
     // RECORD IN CONTRIBUTION HISTORY
     // When a payment is marked as paid it
     // automatically appears as a contribution
-    // in the My Contributions tab.
+    // in the My Contributions tab and is mirrored
+    // to the admin-side contribution list.
     // =================================
 
     (function () {
         var paid = payments[paymentIndex];
         var contribData;
         try {
-            contribData = JSON.parse(localStorage.getItem(userKey("contribData"))) || { goal: 0, history: [] };
+            contribData = JSON.parse(localStorage.getItem(userKey("contribData"))) || { goal: 0, history: [], walletBalance: 0, cycleStartBalance: 0 };
         } catch (e) {
-            contribData = { goal: 0, history: [] };
+            contribData = { goal: 0, history: [], walletBalance: 0, cycleStartBalance: 0 };
         }
 
-        // Calculate current balance before this entry
-        var currentBalance = contribData.history.reduce(function (bal, entry) {
-            return entry.type === "contribute" ? bal + entry.amount : bal - entry.amount;
-        }, 0);
+        // Use walletBalance if available, otherwise recompute from history
+        var currentBalance = typeof contribData.walletBalance === 'number'
+            ? contribData.walletBalance
+            : contribData.history.reduce(function (b, e) {
+                return e.type === 'contribute' ? b + e.amount : b - e.amount;
+            }, 0);
 
-        var amount = Number(paid.amount) || 0;
-        var newBalance = currentBalance + amount;
+        var amount       = Number(paid.amount) || 0;
+        var finalBalance = currentBalance + amount;
 
         contribData.history.push({
             id:           "C-PAY-" + paid.id,
@@ -762,12 +788,16 @@ function markPaymentAsPaid(paymentId) {
             amount:       amount,
             note:         paid.payment + (paid.paymentNote || paid.note ? " — " + (paid.paymentNote || paid.note) : ""),
             date:         paid.paidAt || new Date().toISOString(),
-            balanceAfter: newBalance,
-            paymentRef:   paid.id          // link back to the source payment
+            balanceAfter: finalBalance,
+            paymentRef:   paid.id
         });
 
+        contribData.walletBalance = finalBalance;
+
         localStorage.setItem(userKey("contribData"), JSON.stringify(contribData));
-    }());
+        syncToServer();
+        notifyAdminContributionUpdate();
+    })();
 
 
     // =================================
@@ -841,15 +871,14 @@ function updatePaymentStatuses() {
         payment => {
 
 
-            // Do not change already
-            // completed payments
+            // Do not change already paid payments
 
             if (
-                payment.status === "Completed"
+                payment.status === "Paid" ||
+                payment.status === "Completed" ||
+                payment.status === "completed"
             ) {
-
                 return;
-
             }
 
 

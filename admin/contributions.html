@@ -6,35 +6,158 @@
   <title>Contributions | AJO SAVE Admin</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./css/dashboard.css" />
-  <link rel="stylesheet" href="./css/contributions.css" />
-  <script src="./js/data.js"></script>
-  <script src="./js/dashboard.js" defer></script>
-  <script src="./js/contributions.js" defer></script>
+  <style>
+    /* ── Two-column contributions layout ───────────────────── */
+    .contrib-layout {
+      display: flex;
+      gap: 20px;
+      align-items: flex-start;
+    }
+    .contrib-main  { flex: 1; min-width: 0; }
+
+    /* ── Member activity panel (right) ─────────────────────── */
+    .contrib-member-panel {
+      width: 320px;
+      flex-shrink: 0;
+      background: var(--surface, #fff);
+      border: 1.5px solid var(--border, #e1e6ef);
+      border-radius: 14px;
+      overflow: hidden;
+      position: sticky;
+      top: 80px;
+      max-height: calc(100vh - 120px);
+      display: flex;
+      flex-direction: column;
+    }
+    .panel-header {
+      padding: 16px 18px 12px;
+      border-bottom: 1.5px solid var(--border, #e1e6ef);
+      background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
+    }
+    .panel-header h6 { color:#fff; font-weight:700; font-size:14px; margin:0 0 2px; }
+    .panel-header small { color:rgba(255,255,255,.7); font-size:11.5px; }
+
+    /* member list */
+    .panel-member-list { overflow-y:auto; flex:1; }
+    .panel-member-item {
+      display:flex; align-items:center; gap:11px;
+      padding:12px 16px; cursor:pointer;
+      border-bottom:1px solid var(--border-light,#f1f5f9);
+      transition:background .15s;
+    }
+    .panel-member-item:hover,
+    .panel-member-item.active { background:var(--primary-light,#eaf2ff); }
+    .panel-member-item.active .panel-member-name { color:var(--primary,#1e3a8a); }
+    .panel-member-avatar {
+      width:36px; height:36px; border-radius:50%;
+      background:linear-gradient(135deg,#1e3a8a,#2563eb);
+      color:#fff; display:flex; align-items:center; justify-content:center;
+      font-weight:700; font-size:13px; flex-shrink:0;
+    }
+    .panel-member-info { flex:1; min-width:0; }
+    .panel-member-name {
+      font-weight:700; font-size:13px; color:var(--text,#172033);
+      white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    }
+    .panel-member-email {
+      font-size:11px; color:var(--muted,#6b7280);
+      white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    }
+    .panel-contrib-badge {
+      background:#dcfce7; color:#15803d;
+      font-size:11px; font-weight:700;
+      padding:2px 8px; border-radius:20px; white-space:nowrap;
+    }
+
+    /* drill-down */
+    .panel-drill { display:flex; flex-direction:column; flex:1; overflow:hidden; }
+    .panel-drill-header {
+      padding:12px 16px; border-bottom:1px solid var(--border,#e1e6ef);
+      display:flex; align-items:center; gap:10px;
+    }
+    .panel-drill-back {
+      background:none; border:none; color:var(--primary,#1e3a8a);
+      font-size:13px; font-weight:600; cursor:pointer; padding:0;
+      display:flex; align-items:center; gap:5px;
+    }
+    .panel-drill-back:hover { opacity:.7; }
+    .panel-drill-name {
+      font-weight:700; font-size:13.5px; color:var(--text,#172033);
+      white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    }
+    .panel-drill-list { overflow-y:auto; flex:1; }
+    .panel-drill-item {
+      padding:11px 16px;
+      border-bottom:1px solid var(--border-light,#f1f5f9);
+    }
+    .panel-drill-item:last-child { border-bottom:none; }
+    .panel-drill-row { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+    .panel-drill-desc {
+      font-size:12.5px; font-weight:600; color:var(--text,#172033);
+      flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    }
+    .panel-drill-amount-in  { font-size:13px; font-weight:700; color:#16a34a; white-space:nowrap; }
+    .panel-drill-amount-out { font-size:13px; font-weight:700; color:#dc2626; white-space:nowrap; }
+    .panel-drill-meta { font-size:11px; color:var(--muted,#6b7280); margin-top:3px; }
+    .panel-empty {
+      text-align:center; padding:40px 20px;
+      color:var(--muted,#6b7280); font-size:13px;
+    }
+    .panel-empty i { font-size:2rem; display:block; margin-bottom:10px; opacity:.4; }
+
+    /* table helpers */
+    .type-chip {
+      display:inline-flex; align-items:center; gap:5px;
+      padding:4px 12px; border-radius:20px; font-size:11.5px; font-weight:700;
+    }
+    .type-chip.contribute { background:var(--success-light); color:var(--success); }
+    .type-chip.withdraw   { background:var(--danger-light);  color:var(--danger);  }
+    .amount-in  { color:var(--success); font-weight:700; white-space:nowrap; }
+    .amount-out { color:var(--danger);  font-weight:700; white-space:nowrap; }
+    .note-cell  { max-width:160px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--muted); font-size:13px; }
+    .stat-card { gap:12px; }
+    .stat-card > div:first-child { min-width:0; flex:1; }
+    .stat-card h3 { font-size:22px; word-break:break-all; }
+
+    /* responsive */
+    @media (max-width:1099px) {
+      .contrib-layout { flex-direction:column; }
+      .contrib-member-panel { width:100%; position:static; max-height:420px; }
+    }
+    body.dark .contrib-member-panel {
+      background:var(--surface,#1a1d27); border-color:var(--border,#2e3347);
+    }
+    body.dark .panel-member-item:hover,
+    body.dark .panel-member-item.active { background:var(--primary-light,#1e2d55); }
+    body.dark .panel-drill-item { border-color:var(--border,#2e3347); }
+  </style>
 </head>
 <body>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
 <div class="wrapper">
 
-  <!-- ── Sidebar ── -->
+  <!-- ═══ SIDEBAR ═══ -->
   <aside class="sidebar" id="sidebar">
-    <div class="logo"><i class="fa-solid fa-piggy-bank"></i><h2>AJO SAVE</h2></div>
+    <div class="logo">
+      <div class="logo-icon"><i class="fa-solid fa-piggy-bank"></i></div>
+      <div><h2>AJO SAVE</h2><small>Admin Panel</small></div>
+    </div>
     <ul class="menu">
-      <li><a href="dashboard.html"><i class="fa-solid fa-house"></i><span>Dashboard</span></a></li>
-      <li><a href="member.html"><i class="fa-solid fa-users"></i><span>Members</span></a></li>
-      <li class="active"><a href="contributions.html"><i class="fa-solid fa-money-bill-wave"></i><span>Contributions</span></a></li>
-      <li><a href="payment.html"><i class="fa-solid fa-wallet"></i><span>Payments</span></a></li>
-      <li><a href="reports.html"><i class="fa-solid fa-chart-line"></i><span>Reports</span></a></li>
-      <li><a href="profile.html"><i class="fa-solid fa-user"></i><span>Profile</span></a></li>
+      <li><a href="dashboard.html" data-tooltip="Dashboard"><i class="fa-solid fa-house"></i><span>Dashboard</span></a></li>
+      <li><a href="member.html" data-tooltip="Members"><i class="fa-solid fa-users"></i><span>Members</span></a></li>
+      <li class="active"><a href="contributions.html" data-tooltip="Contributions"><i class="fa-solid fa-money-bill-wave"></i><span>Contributions</span></a></li>
+      <li><a href="payment.html" data-tooltip="Payments"><i class="fa-solid fa-wallet"></i><span>Payments</span></a></li>
+      <li><a href="reports.html" data-tooltip="Reports"><i class="fa-solid fa-chart-line"></i><span>Reports</span></a></li>
+      <li><a href="profile.html" data-tooltip="Profile"><i class="fa-solid fa-user-circle"></i><span>Profile</span></a></li>
     </ul>
-    <div style="position:absolute;bottom:0;left:0;right:0;padding:16px;">
-      <button data-logout class="btn btn-outline-light w-100" style="border-radius:10px;">
-        <i class="fa-solid fa-right-from-bracket me-2"></i>Logout
-      </button>
+    <div class="sidebar-footer">
+      <button class="btn-logout" data-logout><i class="fa-solid fa-right-from-bracket"></i> <span class="logout-label">Logout</span></button>
     </div>
   </aside>
 
-  <!-- ── Main ── -->
+  <!-- ═══ MAIN ═══ -->
   <main class="main">
     <header class="navbar">
       <div class="left-nav">
@@ -42,151 +165,166 @@
         <h3>Contributions</h3>
       </div>
       <div class="search-box">
-        <i class="fa-solid fa-search"></i>
+        <i class="fa-solid fa-magnifying-glass"></i>
         <input type="text" id="searchContribution" placeholder="Search member or note…" autocomplete="off" />
       </div>
       <div class="right-nav">
-        <button type="button" data-theme-toggle><i class="fa-solid fa-moon"></i></button>
-        <img src="https://i.pravatar.cc/100" alt="admin" />
+        <button data-theme-toggle><i class="fa-solid fa-moon"></i></button>
+        <div class="admin-avatar-initials" id="adminAvatar">A</div>
       </div>
     </header>
 
     <section class="content">
 
+      <!-- Page title -->
       <div class="page-title">
         <div>
           <h2>Contribution Management</h2>
-          <p>All member contributions and withdrawals from the member app.</p>
+          <p>All member contributions and withdrawals. Click a member on the right to view their full history.</p>
         </div>
-        <button class="primary-btn" id="addContribBtn">
-          <i class="fa-solid fa-plus"></i> Record Contribution
-        </button>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button class="primary-btn" id="exportContribBtn" style="background:var(--surface-2);color:var(--text);border:1.5px solid var(--border);">
+            <i class="fa-solid fa-file-csv"></i> Export CSV
+          </button>
+        </div>
       </div>
 
       <!-- Summary cards -->
-      <div class="cards mb-4">
-        <div class="stat-card">
-          <div><span>Total Contributed</span><h3 id="sumTotalContrib">—</h3></div>
-          <i class="fa-solid fa-piggy-bank"></i>
+      <div class="cards">
+        <div class="stat-card green">
+          <div class="stat-card-top"><span>Total Contributed</span><div class="card-icon"><i class="fa-solid fa-circle-arrow-down"></i></div></div>
+          <h3 id="sumTotalContrib">—</h3>
         </div>
-        <div class="stat-card">
-          <div><span>Total Withdrawn</span><h3 id="sumTotalWd">—</h3></div>
-          <i class="fa-solid fa-arrow-up-from-bracket"></i>
+        <div class="stat-card red">
+          <div class="stat-card-top"><span>Total Withdrawn</span><div class="card-icon"><i class="fa-solid fa-circle-arrow-up"></i></div></div>
+          <h3 id="sumTotalWd">—</h3>
         </div>
-        <div class="stat-card">
-          <div><span>Net Savings</span><h3 id="sumNet">—</h3></div>
-          <i class="fa-solid fa-wallet"></i>
+        <div class="stat-card blue">
+          <div class="stat-card-top"><span>Net Savings</span><div class="card-icon"><i class="fa-solid fa-piggy-bank"></i></div></div>
+          <h3 id="sumNet">—</h3>
         </div>
-        <div class="stat-card">
-          <div><span>Total Entries</span><h3 id="sumEntries">—</h3></div>
-          <i class="fa-solid fa-list"></i>
+        <div class="stat-card purple">
+          <div class="stat-card-top"><span>Total Entries</span><div class="card-icon"><i class="fa-solid fa-list-check"></i></div></div>
+          <h3 id="sumEntries">—</h3>
         </div>
       </div>
 
-      <!-- Filters -->
-      <div class="filter-area">
-        <select class="form-select" id="filterMember">
-          <option value="">All Members</option>
-        </select>
-        <select class="form-select" id="filterType">
-          <option value="">All Types</option>
-          <option value="contribute">Contributions</option>
-          <option value="withdraw">Withdrawals</option>
-        </select>
-        <input type="date" class="form-control" id="filterDate" />
-        <button class="btn btn-outline-secondary btn-sm" id="clearFiltersBtn">
-          <i class="fa-solid fa-xmark"></i> Clear
-        </button>
-      </div>
+      <!-- Two-column layout -->
+      <div class="contrib-layout">
 
-      <!-- Table -->
-      <div class="table-card">
-        <div class="table-responsive">
-          <table class="table align-middle">
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Member</th>
-                <th>Type</th>
-                <th>Amount</th>
-                <th>Note</th>
-                <th>Date & Time</th>
-                <th>Balance After</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody id="contribTableBody">
-              <tr><td colspan="8" class="text-center text-muted py-4">Loading…</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="text-center py-4 d-none" id="contribEmpty">
-          <i class="fa-solid fa-receipt fa-2x text-muted mb-2 d-block"></i>
-          <p class="text-muted mb-0">No contribution records found.</p>
-        </div>
-      </div>
+        <!-- ── LEFT: All contributions table ── -->
+        <div class="contrib-main">
+
+          <!-- Filters -->
+          <div class="filter-area">
+            <select class="form-select" id="filterMember"><option value="">All Members</option></select>
+            <select class="form-select" id="filterType">
+              <option value="">All Types</option>
+              <option value="contribute">Contributions</option>
+              <option value="withdraw">Withdrawals</option>
+            </select>
+            <input type="date" class="form-control" id="filterDate" />
+            <button class="btn btn-outline-secondary" id="clearFiltersBtn">
+              <i class="fa-solid fa-xmark me-1"></i>Clear
+            </button>
+          </div>
+
+          <div class="table-card">
+            <div style="padding:14px 18px 10px;border-bottom:1.5px solid var(--border,#e1e6ef);display:flex;align-items:center;justify-content:space-between;">
+              <div>
+                <h6 style="font-weight:700;margin:0;font-size:14px;">All Entries</h6>
+                <small style="color:var(--muted);font-size:12px;">Contributions and withdrawals across all members</small>
+              </div>
+              <span id="entryCountBadge" style="background:var(--primary-light,#eaf2ff);color:var(--primary,#1e3a8a);font-size:12px;font-weight:700;padding:3px 10px;border-radius:20px;">0</span>
+            </div>
+            <div class="table-responsive">
+              <table class="table align-middle">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Member</th>
+                    <th>Type</th>
+                    <th>Amount</th>
+                    <th>Note</th>
+                    <th>Date &amp; Time</th>
+                    <th>Balance After</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="contribTableBody">
+                  <tr><td colspan="8" class="text-center text-muted py-4">Loading…</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="text-center py-5 d-none" id="contribEmpty">
+              <i class="fa-solid fa-receipt fa-2x text-muted mb-3 d-block"></i>
+              <p class="text-muted fw-semibold mb-0">No contribution records found.</p>
+              <p class="text-muted" style="font-size:13px;">Contributions made by members will appear here.</p>
+            </div>
+          </div>
+
+        </div><!-- end contrib-main -->
+
+        <!-- ── RIGHT: Member activity panel ── -->
+        <div class="contrib-member-panel" id="contribMemberPanel">
+
+          <div class="panel-header">
+            <h6><i class="fa-solid fa-users me-2"></i>Member Activity</h6>
+            <small>Click a member to view their history</small>
+          </div>
+
+          <!-- Member list (default view) -->
+          <div class="panel-member-list" id="contribPanelMemberList">
+            <div class="panel-empty" id="contribPanelEmpty">
+              <i class="fa-solid fa-users"></i>
+              No activity yet.
+            </div>
+          </div>
+
+          <!-- Drill-down view (hidden by default) -->
+          <div class="panel-drill d-none" id="contribPanelDrill">
+            <div class="panel-drill-header">
+              <button class="panel-drill-back" id="contribPanelDrillBack">
+                <i class="fa-solid fa-arrow-left"></i> Back
+              </button>
+              <span class="panel-drill-name" id="contribPanelDrillName">—</span>
+            </div>
+            <div class="panel-drill-list" id="contribPanelDrillList"></div>
+          </div>
+
+        </div><!-- end member panel -->
+
+      </div><!-- end contrib-layout -->
 
     </section>
   </main>
 </div>
 
-<!-- ── Record Contribution Modal ── -->
-<div class="modal fade" id="addContribModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content" style="border-radius:16px;border:none;">
-      <div class="modal-header" style="background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;border-radius:16px 16px 0 0;">
-        <h5 class="modal-title">Record Contribution</h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-      </div>
-      <div class="modal-body p-4">
-        <div class="alert d-none mb-3" id="addContribAlert"></div>
-        <div class="row g-3">
-          <div class="col-12">
-            <label class="form-label fw-semibold">Member *</label>
-            <select class="form-select" id="acMember"></select>
-          </div>
-          <div class="col-sm-6">
-            <label class="form-label fw-semibold">Type *</label>
-            <select class="form-select" id="acType">
-              <option value="contribute">Contribution</option>
-              <option value="withdraw">Withdrawal</option>
-            </select>
-          </div>
-          <div class="col-sm-6">
-            <label class="form-label fw-semibold">Amount (₦) *</label>
-            <input type="number" class="form-control" id="acAmount" placeholder="e.g. 5000" min="1" />
-          </div>
-          <div class="col-12">
-            <label class="form-label fw-semibold">Note <span class="text-muted fw-normal">(optional)</span></label>
-            <input type="text" class="form-control" id="acNote" placeholder="e.g. Monthly contribution" />
-          </div>
-          <div class="col-12">
-            <label class="form-label fw-semibold">Date</label>
-            <input type="datetime-local" class="form-control" id="acDate" />
-          </div>
-        </div>
-      </div>
-      <div class="modal-footer border-0 pt-0">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-        <button type="button" class="btn btn-primary px-4" id="saveContribBtn">Save Record</button>
-      </div>
-    </div>
-  </div>
-</div>
-
 <!-- ── View Contribution Modal ── -->
 <div class="modal fade" id="viewContribModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content" style="border-radius:16px;border:none;">
-      <div class="modal-header" style="background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;border-radius:16px 16px 0 0;">
-        <h5 class="modal-title">Contribution Receipt</h5>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fa-solid fa-receipt me-2"></i>Contribution Detail</h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
-      <div class="modal-body p-4" id="viewContribBody">—</div>
+      <div class="modal-body" id="viewContribBody">—</div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+      </div>
     </div>
   </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"></script>
+<script src="./js/data.js"></script>
+<script src="./js/dashboard.js" defer></script>
+<script src="./js/contributions.js" defer></script>
+<script>
+  document.getElementById('sidebarOverlay').addEventListener('click', function () {
+    document.getElementById('sidebar').classList.remove('show');
+    this.classList.remove('show');
+  });
+</script>
 </body>
 </html>

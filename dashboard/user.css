@@ -1856,6 +1856,7 @@ body {
     border-radius: 16px;
     overflow: hidden;
     border: none;
+    color: #172033; /* reset — prevents white text inheritance from wallet card */
 }
 
 .receipt-modal-header {
@@ -1908,6 +1909,7 @@ body {
     display: flex;
     flex-direction: column;
     gap: 14px;
+    color: #172033;
 }
 
 .receipt-modal-footer {
@@ -1924,6 +1926,7 @@ body {
     border: 1px solid #e1e6ef;
     overflow: hidden;
     box-shadow: 0 2px 8px rgba(0,0,0,.04);
+    color: #172033;
 }
 
 /* Coloured top stripe */
@@ -1938,6 +1941,7 @@ body {
 
 .receipt-card-body {
     padding: 16px 18px;
+    color: #172033;  /* explicit — prevents white-on-white from parent inheritance */
 }
 
 /* Top row: type badge + amount */
@@ -1994,7 +1998,7 @@ body {
 .receipt-detail-label {
     font-size: 10px;
     font-weight: 600;
-    color: #9ca3af;
+    color: #9ca3af !important;
     text-transform: uppercase;
     letter-spacing: .05em;
 }
@@ -2002,7 +2006,7 @@ body {
 .receipt-detail-value {
     font-size: 13px;
     font-weight: 600;
-    color: #172033;
+    color: #172033 !important;
     word-break: break-all;
 }
 
@@ -2718,6 +2722,17 @@ body.dark .pmt-view-btn {
     min-width: 0;
 }
 
+/* ── Account row (account number + bank name side by side) ── */
+.plan-account-row {
+    display: flex;
+    gap: 8px;
+}
+
+.plan-account-row .contrib-input {
+    flex: 1;
+    min-width: 0;
+}
+
 /* ── Live preview panel ── */
 .plan-preview {
     background: var(--primary-light, #eaf2ff);
@@ -2996,70 +3011,35 @@ body.dark .plan-deactivate-btn:hover {
     margin-bottom: 14px;
 }
 
-/* Method tiles */
-.wd-method-tiles {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
+/* Method tiles — removed (cash option removed) */
 
-.wd-method-tile {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 14px 16px;
-    background: #f9fafb;
+/* Confirmation card */
+.wd-confirm-card {
+    background: #f8fafc;
     border: 1.5px solid #e1e6ef;
     border-radius: 12px;
-    cursor: pointer;
-    text-align: left;
-    transition: border-color .18s, background .18s, box-shadow .18s;
-    width: 100%;
+    overflow: hidden;
+    margin-bottom: 4px;
 }
 
-.wd-method-tile:hover:not(:disabled) {
-    border-color: #0b2d89;
-    background: #eaf2ff;
-    box-shadow: 0 0 0 3px rgba(11,45,137,.08);
+.wd-confirm-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 13px 16px;
+    border-bottom: 1px solid #e1e6ef;
+    font-size: 13px;
 }
 
-.wd-method-tile-icon {
-    width: 42px;
-    height: 42px;
-    border-radius: 10px;
+.wd-confirm-row span {
+    color: #6b7280;
     display: flex;
     align-items: center;
-    justify-content: center;
-    font-size: 18px;
-    flex-shrink: 0;
 }
 
-.wd-method-tile-icon.cash     { background: #fffbeb; color: #d97706; }
-.wd-method-tile-icon.transfer { background: #f0fdf4; color: #16a34a; }
-
-.wd-method-tile-body {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-}
-
-.wd-method-tile-body strong {
-    font-size: 14px;
+.wd-confirm-row strong {
     font-weight: 700;
     color: #172033;
-}
-
-.wd-method-tile-body small {
-    font-size: 12px;
-    color: #6b7280;
-    line-height: 1.4;
-}
-
-.wd-tile-arrow {
-    color: #9ca3af;
-    font-size: 13px;
-    flex-shrink: 0;
 }
 
 /* Back button */
@@ -3079,38 +3059,6 @@ body.dark .plan-deactivate-btn:hover {
 }
 
 .wd-back-btn:hover { color: #0b2d89; }
-
-/* Cash info card */
-.wd-cash-card {
-    display: flex;
-    align-items: flex-start;
-    gap: 14px;
-    background: #fffbeb;
-    border: 1.5px solid #fed7aa;
-    border-radius: 12px;
-    padding: 16px;
-}
-
-.wd-cash-card > i {
-    font-size: 22px;
-    color: #d97706;
-    flex-shrink: 0;
-    margin-top: 2px;
-}
-
-.wd-cash-card strong {
-    display: block;
-    font-size: 14px;
-    color: #92400e;
-    margin-bottom: 6px;
-}
-
-.wd-cash-card p {
-    font-size: 13px;
-    color: #78350f;
-    margin: 0;
-    line-height: 1.5;
-}
 
 /* Transfer form */
 .wd-form .contrib-label {
@@ -3138,7 +3086,6 @@ body.dark .plan-deactivate-btn:hover {
     font-size: 28px;
 }
 
-.wd-success-icon.cash     { background: #fffbeb; color: #d97706; }
 .wd-success-icon.transfer { background: #f0fdf4; color: #16a34a; }
 
 .wd-success h5 {
@@ -3159,14 +3106,213 @@ body.dark .plan-deactivate-btn:hover {
    DARK MODE — WITHDRAWAL MODAL
 ========================================= */
 
-body.dark .wd-modal-body        { background: var(--surface, #1a1d27) !important; }
-body.dark .wd-step-title        { color: var(--text, #e2e8f0) !important; }
-body.dark .wd-method-tile       { background: var(--surface-2, #22263a) !important; border-color: var(--border, #2e3347) !important; }
-body.dark .wd-method-tile:hover:not(:disabled) { background: var(--primary-light, #1e2d55) !important; border-color: var(--primary, #4f7ef8) !important; }
-body.dark .wd-method-tile-body strong { color: var(--text, #e2e8f0) !important; }
-body.dark .wd-method-tile-body small  { color: var(--muted, #64748b) !important; }
-body.dark .wd-cash-card         { background: #2a1a00 !important; border-color: #473a1a !important; }
-body.dark .wd-cash-card strong  { color: #fcd34d !important; }
-body.dark .wd-cash-card p       { color: #fde68a !important; }
-body.dark .wd-success h5        { color: var(--text, #e2e8f0) !important; }
-body.dark .wd-success p         { color: var(--muted, #64748b) !important; }
+body.dark .wd-modal-body     { background: var(--surface, #1a1d27) !important; }
+body.dark .wd-step-title     { color: var(--text, #e2e8f0) !important; }
+body.dark .wd-confirm-card   { background: var(--surface-2, #22263a) !important; border-color: var(--border, #2e3347) !important; }
+body.dark .wd-confirm-row    { border-color: var(--border, #2e3347) !important; }
+body.dark .wd-confirm-row span   { color: var(--muted, #64748b) !important; }
+body.dark .wd-confirm-row strong { color: var(--text, #e2e8f0) !important; }
+body.dark .wd-success h5     { color: var(--text, #e2e8f0) !important; }
+body.dark .wd-success p      { color: var(--muted, #64748b) !important; }
+
+
+/* =========================================
+   MOBILE HEADER — bell + avatar right group
+========================================= */
+
+.mobile-header-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+}
+
+/* Smaller bell for mobile topbar */
+.notif-bell-btn--sm {
+    width: 32px !important;
+    height: 32px !important;
+    font-size: 15px !important;
+}
+
+/* Keep the notif panel anchored to the mobile bell */
+#notifBellWrapMobile .notif-panel {
+    right: 0;
+    top: calc(100% + 8px);
+}
+
+/* Dark mode */
+body.dark .mobile-header-right .notif-bell-btn {
+    background: var(--primary-light, #1e2d55) !important;
+    color: var(--primary, #4f7ef8) !important;
+}
+
+
+/* =========================================
+   WALLET CARD
+========================================= */
+
+.wallet-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    background: linear-gradient(135deg, #0b2d89 0%, #1a4fc4 60%, #2563eb 100%);
+    border-radius: 16px;
+    padding: 20px 24px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 6px 24px rgba(11,45,137,.22);
+    /* Ensure card never expands beyond its content */
+    flex-shrink: 0;
+    align-self: flex-start;
+}
+
+/* Subtle decorative circle */
+.wallet-card::after {
+    content: '';
+    position: absolute;
+    width: 180px;
+    height: 180px;
+    border-radius: 50%;
+    background: rgba(255,255,255,.06);
+    top: -50px;
+    right: -30px;
+    pointer-events: none;
+}
+
+.wallet-card-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    z-index: 1;
+}
+
+.wallet-card-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    background: rgba(255,255,255,.15);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    color: #fff;
+    flex-shrink: 0;
+}
+
+.wallet-card-label {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    color: rgba(255,255,255,.65);
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    margin-bottom: 4px;
+}
+
+.wallet-card-balance {
+    font-size: 28px;
+    font-weight: 800;
+    color: #fff;
+    line-height: 1.1;
+    letter-spacing: -.01em;
+}
+
+.wallet-card-sub {
+    display: block;
+    font-size: 11px;
+    color: rgba(255,255,255,.55);
+    margin-top: 3px;
+}
+
+/* Right side mini stats */
+.wallet-card-right {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    background: rgba(255,255,255,.1);
+    border-radius: 12px;
+    padding: 12px 16px;
+    border: 1px solid rgba(255,255,255,.15);
+    z-index: 1;
+    flex-shrink: 0;
+}
+
+.wallet-mini-stat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 0 16px;
+}
+
+.wallet-mini-stat span {
+    font-size: 10px;
+    color: rgba(255,255,255,.6);
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    font-weight: 600;
+}
+
+.wallet-mini-stat strong {
+    font-size: 15px;
+    font-weight: 700;
+    color: #fff;
+}
+
+.wallet-mini-divider {
+    width: 1px;
+    height: 32px;
+    background: rgba(255,255,255,.2);
+}
+
+/* Responsive */
+@media (max-width: 600px) {
+    .wallet-card {
+        padding: 16px 18px;
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .wallet-card-right {
+        width: 100%;
+        justify-content: space-around;
+    }
+
+    .wallet-card-balance { font-size: 22px; }
+}
+
+/* Dark mode — keep the gradient, just slightly deeper */
+body.dark .wallet-card {
+    background: linear-gradient(135deg, #0f1f5e 0%, #1a3694 60%, #1e4fc4 100%) !important;
+    box-shadow: 0 6px 24px rgba(0,0,0,.35) !important;
+}
+
+
+/* =========================================
+   HIDE dashboard-header bell on mobile
+   (bell already lives in the fixed topbar)
+========================================= */
+
+@media (max-width: 991px) {
+    .dashboard-header .notif-bell-wrap {
+        display: none !important;
+    }
+}
+
+
+/* =========================================
+   WALLET CARD — containment fix
+   Prevents the ::after decorative circle from
+   bleeding outside the card bounds
+========================================= */
+
+.wallet-card {
+    isolation: isolate;
+}
+
+/* Explicit background on tab panes so nothing bleeds through */
+.tab-pane {
+    background: var(--bg, #f5f7fb);
+}

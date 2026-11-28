@@ -1,22 +1,52 @@
 /* ============================================================
    AJO SAVE — ADMIN AUTH  (admin/js/auth.js)
 
-   Admin accounts are stored in localStorage under 'ajoAdmins'
-   as an array — separate from the member app's 'accounts[]'.
-   Session is tracked via 'isLoggedIn' = 'true' and
-   'ajoUser' = { firstName, lastName, email, phone, avatar }.
+   Admin accounts are HARDCODED — no registration allowed.
+   Three accounts:
+     SuperAdmin : superadmin@ajosave.com  / SuperAdmin@2026
+     Admin 1    : admin1@ajosave.com      / Admin1@2026
+     Admin 2    : admin2@ajosave.com      / Admin2@2026
+
+   Session tracked via localStorage:
+     isLoggedIn = 'true'
+     ajoUser    = { firstName, lastName, email, role, avatar }
    ============================================================ */
 
-// ── Helpers ──────────────────────────────────────────────────
+// ── Hardcoded admin accounts ─────────────────────────────────
+var ADMIN_ACCOUNTS = [
+    {
+        firstName: 'Super',
+        lastName:  'Admin',
+        email:     'superadmin@ajosave.com',
+        password:  'SuperAdmin@2026',
+        role:      'superadmin',
+        avatar:    ''
+    },
+    {
+        firstName: 'Admin',
+        lastName:  'One',
+        email:     'admin1@ajosave.com',
+        password:  'Admin1@2026',
+        role:      'admin',
+        avatar:    ''
+    },
+    {
+        firstName: 'Admin',
+        lastName:  'Two',
+        email:     'admin2@ajosave.com',
+        password:  'Admin2@2026',
+        role:      'admin',
+        avatar:    ''
+    }
+];
 
-function getAdmins() {
-    try { return JSON.parse(localStorage.getItem('ajoAdmins')) || []; } catch (e) { return []; }
-}
+// Seed hardcoded accounts into localStorage on every load so
+// login always works even after localStorage is cleared.
+(function seedAdmins() {
+    localStorage.setItem('ajoAdmins', JSON.stringify(ADMIN_ACCOUNTS));
+})();
 
-function saveAdmins(arr) {
-    localStorage.setItem('ajoAdmins', JSON.stringify(arr));
-}
-
+// ── Helper: show inline alert inside a form ──────────────────
 function showAuthAlert(formEl, message, type) {
     type = type || 'danger';
     var existing = formEl.querySelector('.auth-alert');
@@ -29,73 +59,17 @@ function showAuthAlert(formEl, message, type) {
     setTimeout(function () { if (el.parentNode) el.remove(); }, 5000);
 }
 
-// ── Show / hide password ──────────────────────────────────────
+// ── Password visibility toggle ───────────────────────────────
 document.querySelectorAll('.togglePassword').forEach(function (icon) {
     icon.addEventListener('click', function () {
         var input = this.previousElementSibling;
         if (!input) return;
-        var show = input.type === 'password';
-        input.type      = show ? 'text' : 'password';
-        this.className  = show ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye';
+        var show   = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        this.className = show ? 'fa-solid fa-eye-slash togglePassword'
+                               : 'fa-solid fa-eye togglePassword';
     });
 });
-
-// ── Register ──────────────────────────────────────────────────
-var registerForm = document.getElementById('registerForm');
-
-if (registerForm) {
-    registerForm.addEventListener('submit', function (e) {
-        e.preventDefault();
-
-        var inputs    = this.querySelectorAll('input[type="text"], input[type="email"], input[type="password"], input[type="tel"]');
-        var firstName = (inputs[0] ? inputs[0].value.trim() : '');
-        var lastName  = (inputs[1] ? inputs[1].value.trim() : '');
-        var email     = (inputs[2] ? inputs[2].value.trim().toLowerCase() : '');
-        var phone     = (inputs[3] ? inputs[3].value.trim() : '');
-        var password  = document.getElementById('registerPassword')
-                            ? document.getElementById('registerPassword').value : '';
-        var confirm   = document.getElementById('confirmPassword')
-                            ? document.getElementById('confirmPassword').value : '';
-
-        if (!firstName || !lastName || !email || !phone || !password) {
-            showAuthAlert(registerForm, 'Please fill in all fields.'); return;
-        }
-        if (password.length < 6) {
-            showAuthAlert(registerForm, 'Password must be at least 6 characters.'); return;
-        }
-        if (password !== confirm) {
-            showAuthAlert(registerForm, 'Passwords do not match.'); return;
-        }
-
-        var admins  = getAdmins();
-        var already = admins.find(function (a) { return a.email === email; });
-        if (already) {
-            showAuthAlert(registerForm, 'An admin account with this email already exists.'); return;
-        }
-
-        var newAdmin = {
-            firstName: firstName,
-            lastName:  lastName,
-            email:     email,
-            phone:     phone,
-            password:  password,
-            avatar:    '',
-            createdAt: new Date().toISOString()
-        };
-
-        admins.push(newAdmin);
-        saveAdmins(admins);
-
-        // Set session
-        var sessionUser = Object.assign({}, newAdmin);
-        delete sessionUser.password;
-        localStorage.setItem('ajoUser',    JSON.stringify(sessionUser));
-        localStorage.setItem('isLoggedIn', 'true');
-
-        registerForm.reset();
-        window.location.href = 'dashboard.html';
-    });
-}
 
 // ── Login ─────────────────────────────────────────────────────
 var loginForm = document.getElementById('loginForm');
@@ -104,37 +78,52 @@ if (loginForm) {
     loginForm.addEventListener('submit', function (e) {
         e.preventDefault();
 
-        var email    = (document.getElementById('loginEmail')    || {}).value || '';
-        var password = (document.getElementById('loginPassword') || {}).value || '';
-        email = email.trim().toLowerCase();
+        var emailEl = document.getElementById('loginEmail');
+        var passEl  = document.getElementById('loginPassword');
+        var email    = (emailEl ? emailEl.value.trim().toLowerCase() : '');
+        var password = (passEl  ? passEl.value : '');
 
         if (!email || !password) {
-            showAuthAlert(loginForm, 'Please enter your email and password.'); return;
+            showAuthAlert(loginForm, 'Please enter your email and password.');
+            return;
         }
 
-        var admins  = getAdmins();
-        var matched = admins.find(function (a) {
-            return a.email === email && a.password === password;
+        // Match against hardcoded accounts
+        var matched = ADMIN_ACCOUNTS.find(function (a) {
+            return a.email.toLowerCase() === email && a.password === password;
         });
 
-        // Fallback: also check legacy single ajoUser (for existing installs)
         if (!matched) {
-            var legacy = JSON.parse(localStorage.getItem('ajoUser') || 'null');
-            if (legacy && legacy.email === email && legacy.password === password) {
-                matched = legacy;
+            showAuthAlert(loginForm, 'Incorrect email or password. Please try again.');
+            // Shake animation
+            var card = document.querySelector('.auth-card');
+            if (card) {
+                card.style.animation = 'shake .4s ease';
+                setTimeout(function () { card.style.animation = ''; }, 400);
             }
+            return;
         }
 
-        if (!matched) {
-            showAuthAlert(loginForm, 'Incorrect email or password. Please try again.'); return;
-        }
-
-        // Write session (no password)
-        var sessionUser = Object.assign({}, matched);
-        delete sessionUser.password;
-        localStorage.setItem('ajoUser',    JSON.stringify(sessionUser));
+        // Write session — never store the password
+        var session = {
+            firstName: matched.firstName,
+            lastName:  matched.lastName,
+            email:     matched.email,
+            role:      matched.role,
+            avatar:    matched.avatar || ''
+        };
+        localStorage.setItem('ajoUser',    JSON.stringify(session));
         localStorage.setItem('isLoggedIn', 'true');
 
-        window.location.href = 'dashboard.html';
+        // Brief success feedback then redirect
+        var btn = loginForm.querySelector('button[type="submit"]');
+        if (btn) { btn.disabled = true; btn.textContent = 'Signing in…'; }
+
+        showAuthAlert(loginForm,
+            'Welcome, ' + matched.firstName + '! Redirecting…', 'success');
+
+        setTimeout(function () {
+            window.location.href = 'dashboard.html';
+        }, 900);
     });
 }

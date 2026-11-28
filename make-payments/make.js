@@ -10,6 +10,23 @@ function userKey(base) {
     } catch (e) { return base; }
 }
 
+// =========================================
+// SERVER SYNC — fire-and-forget
+// =========================================
+function syncToServer() {
+    var u; try { u = JSON.parse(localStorage.getItem("user")) || {}; } catch (e) { u = {}; }
+    var email = (u.email || "").toLowerCase().trim();
+    if (!email) return;
+    var contribData, payments;
+    try { contribData = JSON.parse(localStorage.getItem(userKey("contribData"))) || { goal: 0, history: [] }; } catch (e) { contribData = { goal: 0, history: [] }; }
+    try { payments    = JSON.parse(localStorage.getItem(userKey("scheduledPayments"))) || []; }               catch (e) { payments    = []; }
+    fetch("http://localhost:3000/sync-user-data", {
+        method:  "POST",
+        headers: { "Content-Type": "application/json" },
+        body:    JSON.stringify({ email: email, contribData: contribData, payments: payments })
+    }).catch(function () {});
+}
+
 document.addEventListener("DOMContentLoaded", function () {
 
 
@@ -103,13 +120,13 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
     // =================================
-    // ALREADY COMPLETED
+    // ALREADY PAID
     // =================================
 
-    if (payment.status === "Completed") {
+    if (payment.status === "Paid" || payment.status === "Completed" || payment.status === "completed") {
 
         showAlert(
-            "This payment has already been completed. Redirecting to Payments...",
+            "This payment has already been paid. Redirecting to Payments...",
             "warning"
         );
 
@@ -156,6 +173,8 @@ document.addEventListener("DOMContentLoaded", function () {
     const paymentMethods =
         document.querySelectorAll('input[name="paymentMethod"]');
 
+    const posInfo = document.getElementById("posInfo");
+
     paymentMethods.forEach(function (method) {
         method.addEventListener("change", function () {
 
@@ -164,12 +183,19 @@ document.addEventListener("DOMContentLoaded", function () {
             if (this.value === "ATM Card") {
                 if (atmDetails)   atmDetails.classList.remove("d-none");
                 if (transferInfo) transferInfo.classList.add("d-none");
+                if (posInfo)      posInfo.classList.add("d-none");
             } else if (this.value === "Bank Transfer") {
                 if (atmDetails)   atmDetails.classList.add("d-none");
                 if (transferInfo) transferInfo.classList.remove("d-none");
+                if (posInfo)      posInfo.classList.add("d-none");
+            } else if (this.value === "POS") {
+                if (atmDetails)   atmDetails.classList.add("d-none");
+                if (transferInfo) transferInfo.classList.add("d-none");
+                if (posInfo)      posInfo.classList.remove("d-none");
             } else {
                 if (atmDetails)   atmDetails.classList.add("d-none");
                 if (transferInfo) transferInfo.classList.add("d-none");
+                if (posInfo)      posInfo.classList.add("d-none");
             }
         });
     });
@@ -373,6 +399,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 )
             );
 
+            syncToServer();
 
             // =================================
             // SUCCESS

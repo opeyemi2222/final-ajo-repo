@@ -6,122 +6,213 @@
   <title>Dashboard | AJO SAVE Admin</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./css/dashboard.css" />
   <script src="./js/data.js"></script>
   <script src="./js/dashboard.js" defer></script>
+  <style>
+    /* ── Dashboard-specific extras ── */
+    .welcome-banner {
+      background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 50%, #6366f1 100%);
+      border-radius: var(--radius-lg);
+      padding: 28px 32px;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 26px;
+      overflow: hidden;
+      position: relative;
+    }
+    .welcome-banner::after {
+      content: '';
+      position: absolute;
+      right: -40px; top: -40px;
+      width: 200px; height: 200px;
+      background: rgba(255,255,255,.07);
+      border-radius: 50%;
+    }
+    .welcome-banner::before {
+      content: '';
+      position: absolute;
+      right: 60px; bottom: -60px;
+      width: 140px; height: 140px;
+      background: rgba(255,255,255,.05);
+      border-radius: 50%;
+    }
+    .welcome-banner h2 { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+    .welcome-banner p  { font-size: 13.5px; opacity: .82; margin: 0; }
+    .welcome-banner .banner-icon {
+      font-size: 52px; opacity: .3;
+      position: relative; z-index: 1; flex-shrink: 0;
+    }
+    .quick-actions {
+      display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap;
+    }
+    .quick-actions a {
+      display: inline-flex; align-items: center; gap: 7px;
+      background: rgba(255,255,255,.18);
+      color: #fff; padding: 7px 16px;
+      border-radius: 8px; font-size: 12.5px; font-weight: 600;
+      transition: background .2s;
+    }
+    .quick-actions a:hover { background: rgba(255,255,255,.28); }
+
+    /* Recent contrib row */
+    .contrib-row {
+      display: flex; align-items: center; gap: 12px;
+      padding: 11px 0; border-bottom: 1px solid var(--border-light);
+    }
+    .contrib-row:last-child { border-bottom: none; }
+    .contrib-avatar {
+      width: 36px; height: 36px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; font-weight: 700; flex-shrink: 0;
+    }
+    .contrib-avatar.in  { background: var(--success-light); color: var(--success); }
+    .contrib-avatar.out { background: var(--danger-light);  color: var(--danger);  }
+    .contrib-info { flex: 1; min-width: 0; }
+    .contrib-info strong { display: block; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .contrib-info small  { font-size: 11.5px; color: var(--muted); }
+    .contrib-amount { font-size: 13.5px; font-weight: 700; flex-shrink: 0; }
+    .contrib-amount.in  { color: var(--success); }
+    .contrib-amount.out { color: var(--danger);  }
+
+    /* Pending item */
+    .pending-item {
+      display: flex; align-items: flex-start; gap: 12px;
+      padding: 12px 0; border-bottom: 1px solid var(--border-light);
+    }
+    .pending-item:last-child { border-bottom: none; }
+    .pending-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--warning); margin-top: 5px; flex-shrink: 0;
+    }
+    .pending-info { flex: 1; }
+    .pending-info strong { font-size: 13px; font-weight: 600; display: block; }
+    .pending-info span   { font-size: 12px; color: var(--muted); }
+    .pending-amt { font-size: 13px; font-weight: 700; color: var(--warning); flex-shrink: 0; }
+
+    /* Recent members table — member cell */
+    .member-cell { display: flex; align-items: center; gap: 10px; }
+    .member-initials {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: var(--primary-light); color: var(--primary);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 700; flex-shrink: 0;
+    }
+    .member-cell strong { font-size: 13px; font-weight: 600; display: block; }
+    .member-cell small  { font-size: 11.5px; color: var(--muted); }
+  </style>
 </head>
 <body>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
 <div class="wrapper">
 
-  <!-- ── Sidebar ── -->
+  <!-- ═══ SIDEBAR ═══ -->
   <aside class="sidebar" id="sidebar">
     <div class="logo">
-      <i class="fa-solid fa-piggy-bank"></i>
-      <h2>AJO SAVE</h2>
+      <div class="logo-icon"><i class="fa-solid fa-piggy-bank"></i></div>
+      <div><h2>AJO SAVE</h2><small>Admin Panel</small></div>
     </div>
     <ul class="menu">
-      <li class="active"><a href="dashboard.html"><i class="fa-solid fa-house"></i><span>Dashboard</span></a></li>
-      <li><a href="member.html"><i class="fa-solid fa-users"></i><span>Members</span></a></li>
-      <li><a href="contributions.html"><i class="fa-solid fa-money-bill-wave"></i><span>Contributions</span></a></li>
-      <li><a href="payment.html"><i class="fa-solid fa-wallet"></i><span>Payments</span></a></li>
-      <li><a href="reports.html"><i class="fa-solid fa-chart-line"></i><span>Reports</span></a></li>
-      <li><a href="profile.html"><i class="fa-solid fa-user"></i><span>Profile</span></a></li>
+      <li class="active"><a href="dashboard.html" data-tooltip="Dashboard"><i class="fa-solid fa-house"></i><span>Dashboard</span></a></li>
+      <li><a href="member.html" data-tooltip="Members"><i class="fa-solid fa-users"></i><span>Members</span></a></li>
+      <li><a href="contributions.html" data-tooltip="Contributions"><i class="fa-solid fa-money-bill-wave"></i><span>Contributions</span></a></li>
+      <li><a href="payment.html" data-tooltip="Payments"><i class="fa-solid fa-wallet"></i><span>Payments</span></a></li>
+      <li><a href="reports.html" data-tooltip="Reports"><i class="fa-solid fa-chart-line"></i><span>Reports</span></a></li>
+      <li><a href="profile.html" data-tooltip="Profile"><i class="fa-solid fa-user-circle"></i><span>Profile</span></a></li>
     </ul>
-    <div style="position:absolute;bottom:0;left:0;right:0;padding:16px;">
-      <button data-logout class="btn btn-outline-light w-100" style="border-radius:10px;">
-        <i class="fa-solid fa-right-from-bracket me-2"></i>Logout
+    <div class="sidebar-footer">
+      <button class="btn-logout" data-logout>
+        <i class="fa-solid fa-right-from-bracket"></i> <span class="logout-label">Logout</span>
       </button>
     </div>
   </aside>
 
-  <!-- ── Main ── -->
+  <!-- ═══ MAIN ═══ -->
   <main class="main">
 
     <!-- Topbar -->
     <header class="navbar">
       <div class="left-nav">
-        <button id="menuBtn"><i class="fa-solid fa-bars"></i></button>
+        <button id="menuBtn" aria-label="Toggle sidebar"><i class="fa-solid fa-bars"></i></button>
         <h3>Dashboard</h3>
       </div>
       <div class="search-box">
-        <i class="fa fa-search"></i>
-        <input type="text" id="globalSearch" placeholder="Search member, payment..." autocomplete="off" />
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="text" id="globalSearch" placeholder="Search member, payment…" autocomplete="off" />
       </div>
       <div class="right-nav">
         <button class="notification-button" id="notifBtn" aria-label="Notifications">
           <i class="fa-regular fa-bell"></i>
         </button>
-        <button type="button" data-theme-toggle aria-label="Toggle dark mode">
+        <button data-theme-toggle aria-label="Toggle dark mode">
           <i class="fa-solid fa-moon"></i>
         </button>
-        <img src="https://i.pravatar.cc/100" alt="admin" id="adminAvatar" />
+        <div class="admin-avatar-initials" id="adminAvatar">A</div>
       </div>
     </header>
 
     <!-- Content -->
     <section class="content">
 
-      <!-- Page header -->
-      <div class="page-header">
-        <h2>Dashboard</h2>
-        <p id="welcomeMsg">Welcome back, Administrator 👋</p>
+      <!-- Welcome banner -->
+      <div class="welcome-banner">
+        <div style="position:relative;z-index:1;">
+          <h2 id="welcomeMsg">Welcome back, Administrator 👋</h2>
+          <p>Here's what's happening with your savings group today.</p>
+          <div class="quick-actions">
+            <a href="member.html"><i class="fa-solid fa-users"></i> View Members</a>
+            <a href="payment.html"><i class="fa-solid fa-wallet"></i> Manage Payments</a>
+            <a href="reports.html"><i class="fa-solid fa-chart-bar"></i> View Reports</a>
+          </div>
+        </div>
+        <i class="fa-solid fa-piggy-bank banner-icon"></i>
       </div>
 
       <!-- Stat cards -->
-      <div class="cards" id="statCards">
-        <div class="stat-card">
-          <div><span>Total Members</span><h3 id="statMembers">—</h3></div>
-          <i class="fa-solid fa-users"></i>
+      <div class="cards">
+        <div class="stat-card blue">
+          <div class="stat-card-top"><span>Total Members</span><div class="card-icon"><i class="fa-solid fa-users"></i></div></div>
+          <h3 id="statMembers">—</h3>
         </div>
-        <div class="stat-card">
-          <div><span>Total Savings</span><h3 id="statSavings">—</h3></div>
-          <i class="fa-solid fa-piggy-bank"></i>
+        <div class="stat-card green">
+          <div class="stat-card-top"><span>Total Savings</span><div class="card-icon"><i class="fa-solid fa-piggy-bank"></i></div></div>
+          <h3 id="statSavings">—</h3>
         </div>
-        <div class="stat-card">
-          <div><span>Total Contributions</span><h3 id="statContribs">—</h3></div>
-          <i class="fa-solid fa-money-bill-wave"></i>
+        <div class="stat-card purple">
+          <div class="stat-card-top"><span>Total Contributions</span><div class="card-icon"><i class="fa-solid fa-money-bill-wave"></i></div></div>
+          <h3 id="statContribs">—</h3>
         </div>
-        <div class="stat-card">
-          <div><span>Pending Payments</span><h3 id="statPending">—</h3></div>
-          <i class="fa-solid fa-clock"></i>
+        <div class="stat-card amber">
+          <div class="stat-card-top"><span>Pending Payments</span><div class="card-icon"><i class="fa-solid fa-clock"></i></div></div>
+          <h3 id="statPending">—</h3>
         </div>
       </div>
 
-      <!-- Bottom grid -->
+      <!-- Dashboard grid -->
       <div class="dashboard-grid">
 
         <!-- Recent contributions -->
         <div class="widget">
           <div class="widget-header">
-            <h5>Recent Contributions</h5>
-            <a href="contributions.html" style="font-size:13px;color:#2563eb;">View all</a>
+            <h5><i class="fa-solid fa-arrow-trend-up me-2" style="color:var(--success);"></i>Recent Contributions</h5>
+            <a href="contributions.html">View all →</a>
           </div>
-          <div class="table-responsive">
-            <table class="table align-middle">
-              <thead>
-                <tr>
-                  <th>Member</th>
-                  <th>Amount</th>
-                  <th>Type</th>
-                  <th>Date</th>
-                </tr>
-              </thead>
-              <tbody id="recentContribsBody">
-                <tr><td colspan="4" class="text-center text-muted py-3">Loading…</td></tr>
-              </tbody>
-            </table>
+          <div id="recentContribsBody">
+            <p class="text-center text-muted py-3" style="font-size:13px;">Loading…</p>
           </div>
         </div>
 
-        <!-- Pending payments (withdrawal requests + pending scheduled) -->
+        <!-- Pending payments -->
         <div class="widget">
           <div class="widget-header">
-            <h5>Pending Payments</h5>
-            <a href="payment.html" style="font-size:13px;color:#2563eb;">View all</a>
+            <h5><i class="fa-solid fa-clock me-2" style="color:var(--warning);"></i>Pending Payments</h5>
+            <a href="payment.html">View all →</a>
           </div>
           <div id="pendingList">
-            <p class="text-muted text-center py-3" style="font-size:13px;">Loading…</p>
+            <p class="text-center text-muted py-3" style="font-size:13px;">Loading…</p>
           </div>
         </div>
 
@@ -130,8 +221,8 @@
       <!-- Recent members -->
       <div class="widget mt-4">
         <div class="widget-header">
-          <h5>Recently Joined Members</h5>
-          <a href="member.html" style="font-size:13px;color:#2563eb;">View all</a>
+          <h5><i class="fa-solid fa-user-clock me-2" style="color:var(--primary);"></i>Recently Joined Members</h5>
+          <a href="member.html">View all →</a>
         </div>
         <div class="table-responsive">
           <table class="table align-middle">
@@ -139,14 +230,13 @@
               <tr>
                 <th>Member</th>
                 <th>Member ID</th>
-                <th>Email</th>
                 <th>Date Joined</th>
                 <th>Balance</th>
                 <th>Status</th>
               </tr>
             </thead>
             <tbody id="recentMembersBody">
-              <tr><td colspan="6" class="text-center text-muted py-3">Loading…</td></tr>
+              <tr><td colspan="5" class="text-center text-muted py-4">Loading…</td></tr>
             </tbody>
           </table>
         </div>
@@ -157,5 +247,12 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  // Sidebar overlay close
+  document.getElementById('sidebarOverlay').addEventListener('click', function () {
+    document.getElementById('sidebar').classList.remove('show');
+    this.classList.remove('show');
+  });
+</script>
 </body>
 </html>

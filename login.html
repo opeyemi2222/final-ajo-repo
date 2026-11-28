@@ -486,7 +486,7 @@
         function showAlert(message, type) {
             const map = {
                 success: { cls: "alert-success", icon: "bi-check-circle-fill" },
-                error:   { cls: "alert-danger",  icon: "bi-exclamation-circle-fill" }
+                error: { cls: "alert-danger", icon: "bi-exclamation-circle-fill" }
             };
             const cfg = map[type] || map.error;
 
@@ -501,11 +501,24 @@
         }
 
         // ===== LOGIN FORM SUBMIT =====
-        loginForm.addEventListener("submit", function (e) {
+        const API_BASE = "http://localhost:3000";
+
+        async function loginViaAPI(email, password) {
+            const res = await fetch(API_BASE + "/login", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email, password })
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || "Login failed.");
+            return data; // server returns user without password
+        }
+
+        loginForm.addEventListener("submit", async function (e) {
             e.preventDefault();
             hideAlert();
 
-            const email    = loginEmail.value.trim().toLowerCase();
+            const email = loginEmail.value.trim().toLowerCase();
             const password = loginPassword.value;
 
             if (!email || !password) {
@@ -513,33 +526,54 @@
                 return;
             }
 
-            // Check registered accounts first (from register.html),
-            // then fall back to demo users.
-            let accounts = [];
-            try { accounts = JSON.parse(localStorage.getItem("accounts")) || []; } catch (err) {}
+            const submitBtn = loginForm.querySelector(".login-btn");
+            if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = "Signing in…"; }
 
-            // Find account by email first
-            const accountByEmail = accounts.find(function (a) {
-                return a.email.toLowerCase() === email;
-            });
-
-            // Then check password — also handle accounts saved without a password field
             let matchedUser = null;
 
-            if (accountByEmail) {
-                // If account has no password stored (saved by old code), treat as match
-                // so the user isn't locked out — they just need to re-register to set one
-                if (!accountByEmail.password || accountByEmail.password === password) {
-                    matchedUser = accountByEmail;
+            // ── 1. Try the server first ──────────────────────────────
+            try {
+                matchedUser = await loginViaAPI(email, password);
+            } catch (err) {
+                if (err.message && err.message.toLowerCase().includes("incorrect")) {
+                    // Definitive wrong-credentials response from the server —
+                    // still check localStorage below in case the account was
+                    // registered while offline and never synced.
+                } else {
+                    // Server unreachable / network error — fall through to localStorage
+                    console.warn("Server unavailable, checking localStorage:", err.message);
                 }
             }
 
-            // Fall back to demo users if not found in registered accounts
+            // ── 2. Fall back to localStorage (offline / unsynced accounts) ──
             if (!matchedUser) {
-                matchedUser = DEMO_USERS.find(function (u) {
+                let accounts = [];
+                try { accounts = JSON.parse(localStorage.getItem("accounts")) || []; } catch (_) { }
+
+                const accountByEmail = accounts.find(function (a) {
+                    return a.email.toLowerCase() === email;
+                });
+
+                if (accountByEmail) {
+                    if (!accountByEmail.password || accountByEmail.password === password) {
+                        const { password: _pw, ...safe } = accountByEmail;
+                        matchedUser = safe;
+                    }
+                }
+            }
+
+            // ── 3. Fall back to demo users ───────────────────────────
+            if (!matchedUser) {
+                const demo = DEMO_USERS.find(function (u) {
                     return u.email.toLowerCase() === email && u.password === password;
                 });
+                if (demo) {
+                    const { password: _pw, ...safe } = demo;
+                    matchedUser = safe;
+                }
             }
+
+            if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = "Sign In"; }
 
             if (!matchedUser) {
                 showAlert("Incorrect email or password. Please try again.", "error");
@@ -548,10 +582,8 @@
                 return;
             }
 
-            // Write session user (strip password before saving to session)
-            const sessionUser = Object.assign({}, matchedUser);
-            delete sessionUser.password;
-            localStorage.setItem("user", JSON.stringify(sessionUser));
+            // Write session user (password already stripped above)
+            localStorage.setItem("user", JSON.stringify(matchedUser));
 
             showAlert("Signed in successfully. Redirecting…", "success");
 

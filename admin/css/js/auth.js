@@ -185,7 +185,7 @@ function logout() {
 
     localStorage.removeItem("isLoggedIn");
 
-    window.location.href = "index.html";
+    window.location.href = "adminlogin.html";
 
 }
 

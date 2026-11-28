@@ -1,0 +1,13 @@
+{
+  "name": "ajo-savings-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start-api": "node server.js"
+  },
+  "dependencies": {
+    "json-server": "1.0.0-beta.15",
+    "nodemailer": "^9.0.3"
+  }
+}
