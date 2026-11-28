@@ -100,22 +100,17 @@ function formatShortDate(value) {
 // =========================================
 
 function openTab(tabId) {
-    // Find the sidebar/nav button for this tab
+    // Find the sidebar pill button for this tab
     const tabButton = document.querySelector('[data-bs-target="#' + tabId + '"]');
     if (!tabButton) return;
 
     // Activate the Bootstrap pill tab
     new bootstrap.Tab(tabButton).show();
 
-    // Close mobile sidebar if it's open
-    const sidebar = document.getElementById("dashboardSidebar");
-    const overlay = document.getElementById("sidebarOverlay");
-    if (sidebar && overlay) {
-        setTimeout(function () {
-            sidebar.classList.remove("show");
-            overlay.classList.remove("show");
-        }, 150);
-    }
+    // Sync bottom navbar active state
+    document.querySelectorAll(".bottom-nav-item").forEach(function (btn) {
+        btn.classList.toggle("active", btn.dataset.tab === tabId);
+    });
 
     // Scroll main content back to top smoothly
     const main = document.querySelector(".dashboard-main");
@@ -366,33 +361,68 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     });
 
-    // ===== SIDEBAR =====
-    const sidebar    = document.getElementById("dashboardSidebar");
-    const menuButton = document.getElementById("dashboardMenuBtn");
-    const overlay    = document.getElementById("sidebarOverlay");
+    // ===== SIDEBAR DESKTOP TOGGLE =====
+    // Collapses the sidebar to icon-only mode on desktop.
+    // State is persisted in localStorage so it survives page reloads.
+    const sidebar       = document.getElementById("dashboardSidebar");
+    const toggleBtn     = document.getElementById("sidebarToggleBtn");
+    const menuButton    = document.getElementById("dashboardMenuBtn");
+    const overlay       = document.getElementById("sidebarOverlay");
 
-    if (menuButton && sidebar && overlay) {
-        menuButton.addEventListener("click", function () {
-            sidebar.classList.add("show");
-            overlay.classList.add("show");
-        });
+    // Restore collapsed state from last session
+    if (sidebar && localStorage.getItem("sidebarCollapsed") === "true") {
+        sidebar.classList.add("collapsed");
+    }
 
-        overlay.addEventListener("click", function () {
-            sidebar.classList.remove("show");
-            overlay.classList.remove("show");
+    if (toggleBtn && sidebar) {
+        toggleBtn.addEventListener("click", function () {
+            const isCollapsed = sidebar.classList.toggle("collapsed");
+            localStorage.setItem("sidebarCollapsed", isCollapsed);
         });
     }
 
-    // Close sidebar when a nav tab is clicked on mobile
-    // Delay the close slightly so Bootstrap can activate the tab first
-    document.querySelectorAll(".dashboard-tabs .nav-link").forEach(function (link) {
+    // ===== SIDEBAR NAV LINK CLICKS =====
+    // Each pill button already has data-bs-toggle="pill" so Bootstrap
+    // handles the tab switch — we just need to keep the bottom navbar
+    // in sync and scroll the page to the top.
+    document.querySelectorAll(".dashboard-tabs .nav-link[data-bs-target]").forEach(function (link) {
         link.addEventListener("click", function () {
-            if (window.innerWidth <= 991 && sidebar && overlay) {
-                setTimeout(function () {
-                    sidebar.classList.remove("show");
-                    overlay.classList.remove("show");
-                }, 150);
+            const tabId = (link.getAttribute("data-bs-target") || "").replace("#", "");
+
+            // Sync bottom navbar
+            if (tabId) {
+                document.querySelectorAll(".bottom-nav-item").forEach(function (btn) {
+                    btn.classList.toggle("active", btn.dataset.tab === tabId);
+                });
             }
+
+            // Scroll to top
+            const main = document.querySelector(".dashboard-main");
+            if (main) main.scrollTo({ top: 0, behavior: "smooth" });
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+    });
+
+    // ===== BOTTOM NAVBAR =====
+    // Wires every bottom-nav-item to the matching Bootstrap pill tab.
+    document.querySelectorAll(".bottom-nav-item").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+            const tabId = btn.dataset.tab;
+            if (!tabId) return;
+
+            // Find the pill button in the sidebar and activate it
+            const tabButton = document.querySelector('[data-bs-target="#' + tabId + '"]');
+            if (tabButton) new bootstrap.Tab(tabButton).show();
+
+            // Update active state across all bottom nav items
+            document.querySelectorAll(".bottom-nav-item").forEach(function (b) {
+                b.classList.toggle("active", b.dataset.tab === tabId);
+            });
+
+            // Scroll to top
+            const main = document.querySelector(".dashboard-main");
+            if (main) main.scrollTo({ top: 0, behavior: "smooth" });
+            window.scrollTo({ top: 0, behavior: "smooth" });
         });
     });
 
@@ -413,7 +443,13 @@ document.addEventListener("DOMContentLoaded", function () {
     // ===== HASH-BASED TAB ROUTING =====
     const hash = window.location.hash.replace("#", "");
     if (hash) {
-        setTimeout(function () { openTab(hash); }, 100);
+        setTimeout(function () {
+            openTab(hash);
+            // Sync bottom navbar to the hash tab
+            document.querySelectorAll(".bottom-nav-item").forEach(function (btn) {
+                btn.classList.toggle("active", btn.dataset.tab === hash);
+            });
+        }, 100);
     }
 
     // ===== LIVE SYNC FROM ADMIN =====

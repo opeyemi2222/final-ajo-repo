@@ -3316,3 +3316,322 @@ body.dark .wallet-card {
 .tab-pane {
     background: var(--bg, #f5f7fb);
 }
+
+
+/* =========================================
+   SIDEBAR FADE-IN ANIMATION
+   Runs once when the page loads
+========================================= */
+
+@keyframes sidebarFadeIn {
+    from {
+        opacity: 0;
+        transform: translateX(-18px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+.dashboard-sidebar {
+    animation: sidebarFadeIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+
+/* =========================================
+   SIDEBAR TOGGLE BUTTON (desktop only)
+   Sits in the top-right corner of the sidebar
+========================================= */
+
+.sidebar-toggle-btn {
+    display: none; /* shown via desktop media query below */
+    position: absolute;
+    top: 18px;
+    right: -14px;
+
+    width: 28px;
+    height: 28px;
+
+    align-items: center;
+    justify-content: center;
+
+    background: var(--white);
+    border: 1.5px solid var(--border);
+    border-radius: 50%;
+
+    color: var(--primary);
+    font-size: 13px;
+
+    cursor: pointer;
+    z-index: 1100;
+
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    transition: background 0.2s ease, color 0.2s ease, transform 0.3s ease;
+}
+
+.sidebar-toggle-btn:hover {
+    background: var(--primary);
+    color: #fff;
+}
+
+
+/* =========================================
+   COLLAPSED SIDEBAR STATE (desktop)
+========================================= */
+
+/* Sidebar collapses to 68px wide — icons only */
+.dashboard-sidebar.collapsed {
+    width: 68px;
+    padding: 25px 10px;
+    overflow: visible; /* allow toggle btn to peek out */
+}
+
+/* Rotate the chevron when collapsed */
+.dashboard-sidebar.collapsed .sidebar-toggle-btn {
+    transform: rotate(180deg);
+}
+
+/* Hide text labels when collapsed */
+.dashboard-sidebar.collapsed .logo-text,
+.dashboard-sidebar.collapsed .sidebar-label,
+.dashboard-sidebar.collapsed .dashboard-tabs .nav-link span,
+.dashboard-sidebar.collapsed .sidebar-footer button span,
+.dashboard-sidebar.collapsed .sidebar-settings span {
+    display: none;
+}
+
+/* Centre the logo icon when collapsed */
+.dashboard-sidebar.collapsed .dashboard-logo {
+    justify-content: center;
+    padding: 0 0 20px;
+}
+
+/* Centre nav items when collapsed */
+.dashboard-sidebar.collapsed .dashboard-tabs .nav-link {
+    justify-content: center;
+    padding: 11px;
+    gap: 0;
+}
+
+/* Centre footer items when collapsed */
+.dashboard-sidebar.collapsed .sidebar-footer button,
+.dashboard-sidebar.collapsed .sidebar-settings {
+    justify-content: center;
+    padding: 10px;
+    gap: 0;
+}
+
+/* Widen icon column so it stays centred */
+.dashboard-sidebar.collapsed .dashboard-tabs .nav-link i,
+.dashboard-sidebar.collapsed .sidebar-footer button i,
+.dashboard-sidebar.collapsed .sidebar-settings i {
+    width: auto;
+    font-size: 18px;
+}
+
+/* Shrink the main content area to match */
+.dashboard-sidebar.collapsed ~ .dashboard-main {
+    width: calc(100% - 68px);
+    margin-left: 68px;
+}
+
+/* Smooth width transition for sidebar + main */
+.dashboard-sidebar,
+.dashboard-main {
+    transition: width 0.3s ease, margin-left 0.3s ease, left 0.3s ease;
+}
+
+/* Tooltip on collapsed icon (native title is enough, but add a visual cue) */
+.dashboard-sidebar.collapsed .dashboard-tabs .nav-link:hover::after {
+    content: attr(data-label);
+    position: absolute;
+    left: 72px;
+    background: var(--primary);
+    color: #fff;
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    white-space: nowrap;
+    pointer-events: none;
+    z-index: 2000;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.dashboard-sidebar.collapsed .dashboard-tabs .nav-link {
+    position: relative;
+}
+
+
+/* =========================================
+   SHOW TOGGLE BUTTON ON DESKTOP ONLY
+========================================= */
+
+@media (min-width: 992px) {
+    .sidebar-toggle-btn {
+        display: flex;
+    }
+}
+
+
+/* =========================================
+   BOTTOM NAVBAR (mobile only)
+========================================= */
+
+.bottom-navbar {
+    display: none; /* hidden on desktop */
+}
+
+@media (max-width: 991px) {
+
+    /* Show bottom navbar */
+    .bottom-navbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-around;
+
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        z-index: 1050;
+
+        height: 62px;
+
+        background: var(--white);
+        border-top: 1px solid var(--border);
+        box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
+
+        padding: 0 4px;
+
+        /* Slide up animation */
+        animation: bottomNavSlideUp 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes bottomNavSlideUp {
+        from {
+            opacity: 0;
+            transform: translateY(100%);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Each nav item */
+    .bottom-nav-item {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+
+        padding: 6px 2px;
+
+        background: none;
+        border: none;
+        border-radius: 10px;
+
+        color: #6b7280;
+        font-size: 10px;
+        font-weight: 600;
+
+        cursor: pointer;
+
+        transition: color 0.2s ease, background 0.2s ease;
+
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .bottom-nav-item i {
+        font-size: 20px;
+        line-height: 1;
+        transition: transform 0.2s ease;
+    }
+
+    .bottom-nav-item span {
+        font-size: 10px;
+        line-height: 1;
+    }
+
+    /* Active state */
+    .bottom-nav-item.active {
+        color: var(--primary);
+    }
+
+    .bottom-nav-item.active i {
+        transform: translateY(-2px);
+    }
+
+    /* Pressed / tap feedback */
+    .bottom-nav-item:active i {
+        transform: scale(0.88) translateY(-2px);
+    }
+
+    /* Active indicator dot above icon */
+    .bottom-nav-item.active::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        width: 24px;
+        height: 3px;
+        border-radius: 0 0 3px 3px;
+        background: var(--primary);
+    }
+
+    .bottom-nav-item {
+        position: relative;
+    }
+
+    /* Push main content above the bottom navbar */
+    .dashboard-main {
+        padding-bottom: 72px !important;
+    }
+
+    /* Hide the old mobile sidebar hamburger button since we
+       now have the bottom navbar for navigation */
+    .dashboard-menu-btn {
+        display: none !important;
+    }
+
+    /* Keep sidebar hidden on mobile — it's replaced by bottom nav */
+    .dashboard-sidebar {
+        display: none !important;
+    }
+
+}
+
+
+/* =========================================
+   DARK MODE — SIDEBAR TOGGLE & BOTTOM NAV
+========================================= */
+
+body.dark .sidebar-toggle-btn {
+    background: var(--surface, #1a1d27);
+    border-color: var(--border, #2e3347);
+    color: var(--primary, #4f7ef8);
+}
+
+body.dark .sidebar-toggle-btn:hover {
+    background: var(--primary, #4f7ef8);
+    color: #fff;
+}
+
+body.dark .bottom-navbar {
+    background: var(--surface, #1a1d27);
+    border-color: var(--border, #2e3347);
+}
+
+body.dark .bottom-nav-item {
+    color: var(--muted, #64748b);
+}
+
+body.dark .bottom-nav-item.active {
+    color: var(--primary, #4f7ef8);
+}
+
+body.dark .bottom-nav-item.active::before {
+    background: var(--primary, #4f7ef8);
+}

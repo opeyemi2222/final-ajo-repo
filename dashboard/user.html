@@ -44,6 +44,14 @@
 
         <aside class="dashboard-sidebar" id="dashboardSidebar">
 
+            <!-- =================================
+                 SIDEBAR COLLAPSE TOGGLE (desktop)
+            ================================== -->
+
+            <button class="sidebar-toggle-btn" id="sidebarToggleBtn" type="button" aria-label="Collapse sidebar">
+                <i class="bi bi-chevron-left" id="sidebarToggleIcon"></i>
+            </button>
+
 
             <!-- =================================
                  LOGO
@@ -55,7 +63,7 @@
                     <i class="bi bi-piggy-bank-fill"></i>
                 </div>
 
-                <div>
+                <div class="logo-text">
 
                     <h4>AJO Savings</h4>
 
@@ -189,6 +197,46 @@
 
         </aside>
 
+
+        <!-- =====================================
+             SIDEBAR OVERLAY (mobile)
+        ====================================== -->
+
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+
+        <!-- =====================================
+             BOTTOM NAVBAR (mobile only)
+        ====================================== -->
+
+        <nav class="bottom-navbar" id="bottomNavbar" aria-label="Mobile navigation">
+
+            <button class="bottom-nav-item active" data-tab="dashboard" type="button" aria-label="Dashboard">
+                <i class="bi bi-house-door-fill"></i>
+                <span>Dashboard</span>
+            </button>
+
+            <button class="bottom-nav-item" data-tab="contributions" type="button" aria-label="Contributions">
+                <i class="bi bi-cash-stack"></i>
+                <span>Contribute</span>
+            </button>
+
+            <button class="bottom-nav-item" data-tab="payments" type="button" aria-label="Payments">
+                <i class="bi bi-credit-card-fill"></i>
+                <span>Payments</span>
+            </button>
+
+            <button class="bottom-nav-item" data-tab="savings" type="button" aria-label="Savings">
+                <i class="bi bi-piggy-bank-fill"></i>
+                <span>Savings</span>
+            </button>
+
+            <button class="bottom-nav-item" data-tab="schedule" type="button" aria-label="Schedule">
+                <i class="bi bi-calendar-event-fill"></i>
+                <span>Schedule</span>
+            </button>
+
+        </nav>
 
 
         <!-- =====================================
@@ -1776,12 +1824,6 @@
         </div>
     </div>
 
-
-    <!-- =========================================
-         SIDEBAR OVERLAY
-    ========================================== -->
-
-    <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
     <!-- =========================================
          TOAST NOTIFICATION
