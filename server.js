@@ -360,6 +360,31 @@ function createApp(db, options = {}) {
   //   contribData : { goal, history: [...] }  (optional)
   //   payments    : [...]                     (optional — full scheduledPayments array)
   // }
+  // ── /expire-payments ─────────────────────────────────────────
+  // Body: { ids: string[], expiredAt: string }
+  // Marks each listed payment id as status='expired' in db.json.
+  // Only updates if the payment is NOT already paid/completed.
+  app.post('/expire-payments', async (req, res) => {
+    const { ids, expiredAt } = req.body ?? {};
+    if (!Array.isArray(ids) || !ids.length) {
+      res.status(400).json({ error: 'ids array is required.' });
+      return;
+    }
+    const expiredAtStr = expiredAt || new Date().toISOString();
+    const idSet = new Set(ids.map(String));
+    let updated = 0;
+    (db.data.payments ?? []).forEach((p) => {
+      if (!idSet.has(String(p.id))) return;
+      const s = String(p.status || '').toLowerCase();
+      if (s === 'paid' || s === 'completed') return; // never touch paid
+      p.status    = 'expired';
+      p.expiredAt = expiredAtStr;
+      updated++;
+    });
+    await db.write();
+    res.json({ ok: true, updated });
+  });
+
   app.post('/sync-user-data', async (req, res) => {
     const { email, contribData, payments } = req.body ?? {};
 
@@ -417,7 +442,7 @@ function createApp(db, options = {}) {
         const status = String(p.status || 'upcoming').toLowerCase();
 
         if (existingPayIds.has(pid)) {
-          // Update status + paidAt if payment already stored
+          // Update status + paidAt + deadline fields if payment already stored
           const idx = db.data.payments.findIndex((x) => String(x.id) === pid);
           if (idx !== -1) {
             db.data.payments[idx].status        = status;
@@ -425,24 +450,36 @@ function createApp(db, options = {}) {
             db.data.payments[idx].paidAt        = p.paidAt        || db.data.payments[idx].paidAt || '';
             db.data.payments[idx].cardType      = p.cardType      || db.data.payments[idx].cardType || '';
             db.data.payments[idx].cardLast      = p.cardLast      || db.data.payments[idx].cardLast || '';
+            // Preserve deadline management fields
+            if (p.deadline)        db.data.payments[idx].deadline        = p.deadline;
+            if (p.planId)          db.data.payments[idx].planId          = p.planId;
+            if (p.planName)        db.data.payments[idx].planName        = p.planName;
+            if (p.expiredAt)       db.data.payments[idx].expiredAt       = p.expiredAt;
+            if (p._planGenerated !== undefined) db.data.payments[idx]._planGenerated = p._planGenerated;
           }
         } else {
           db.data.payments.push({
-            id:            pid,
-            memberId:      memberId,
-            email:         emailLower,
-            memberName:    memberName,
-            payment:       p.payment || 'Scheduled payment',
-            amount:        Number(p.amount) || 0,
-            date:          p.date || new Date().toISOString(),
-            status:        status,
-            frequency:     p.frequency || '',
-            note:          p.note || '',
-            paymentMethod: p.paymentMethod || '',
-            paidAt:        p.paidAt || '',
-            cardType:      p.cardType || '',
-            cardLast:      p.cardLast || '',
-            createdAt:     p.createdAt || new Date().toISOString(),
+            id:             pid,
+            memberId:       memberId,
+            email:          emailLower,
+            memberName:     memberName,
+            payment:        p.payment || 'Scheduled payment',
+            amount:         Number(p.amount) || 0,
+            date:           p.date || new Date().toISOString(),
+            status:         status,
+            frequency:      p.frequency || '',
+            note:           p.note || '',
+            paymentMethod:  p.paymentMethod || '',
+            paidAt:         p.paidAt || '',
+            cardType:       p.cardType || '',
+            cardLast:       p.cardLast || '',
+            createdAt:      p.createdAt || new Date().toISOString(),
+            // Deadline management fields
+            deadline:       p.deadline       || '',
+            planId:         p.planId         || '',
+            planName:       p.planName       || '',
+            expiredAt:      p.expiredAt      || '',
+            _planGenerated: p._planGenerated || false,
           });
         }
       }

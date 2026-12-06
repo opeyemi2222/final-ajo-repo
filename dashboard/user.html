@@ -932,6 +932,18 @@
                                         style="padding-left:14px;">
                                 </div>
 
+                                <!-- ── Contribution Deadline ── -->
+                                <div class="plan-field">
+                                    <label class="contrib-label" for="planDeadline">
+                                        <i class="bi bi-clock-history me-1 text-danger"></i>Contribution Deadline <span class="text-danger">*</span>
+                                    </label>
+                                    <input type="date" id="planDeadline" class="contrib-input"
+                                        style="padding-left:14px;">
+                                    <small class="text-muted d-block mt-1" style="font-size:11px;">
+                                        The closing date for this savings plan. Unpaid payments after this date are automatically cleared.
+                                    </small>
+                                </div>
+
                                 <!-- ── Live Preview ── -->
                                 <div class="plan-preview d-none" id="planPreview">
                                     <div class="plan-preview-row">
@@ -946,9 +958,13 @@
                                         <span>First payment</span>
                                         <strong id="planFirstDate">—</strong>
                                     </div>
-                                    <div class="plan-preview-row" style="border-bottom:none;">
+                                    <div class="plan-preview-row">
                                         <span>Last payment</span>
                                         <strong id="planLastDate">—</strong>
+                                    </div>
+                                    <div class="plan-preview-row" style="border-bottom:none;">
+                                        <span><i class="bi bi-clock-history me-1"></i>Closing date</span>
+                                        <strong id="planPreviewDeadline" style="color:#dc3545;">—</strong>
                                     </div>
                                 </div>
 
@@ -1001,6 +1017,18 @@
                                 <!-- Summary rows -->
                                 <div class="active-plan-rows" id="activePlanRows">
                                     <!-- Rendered by JS -->
+                                </div>
+
+                                <!-- Deadline Banner -->
+                                <div id="activePlanDeadlineBanner" class="d-none"
+                                     style="display:flex;align-items:center;gap:10px;padding:10px 14px;
+                                            border-radius:9px;border:1.5px solid #fde68a;
+                                            background:#fffbeb;margin-top:12px;font-size:13px;">
+                                    <i class="bi bi-clock-history" style="color:#d97706;font-size:18px;flex-shrink:0;"></i>
+                                    <div>
+                                        <strong style="color:#92620a;">Contribution Closing Date</strong>
+                                        <span id="activePlanDeadlineText" class="d-block" style="color:#6b7280;font-size:12px;"></span>
+                                    </div>
                                 </div>
 
                                 <!-- Progress Section -->
@@ -1326,6 +1354,19 @@
                                 <div>
                                     <span>Savings Goal</span>
                                     <h3 id="savingsGoalStat">₦0</h3>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Interest Earned stat card -->
+                        <div class="col-xl-3 col-md-6">
+                            <div class="stat-card">
+                                <div class="stat-icon" style="background:#fffbeb;color:#d97706;">
+                                    <i class="bi bi-star-fill"></i>
+                                </div>
+                                <div>
+                                    <span>Interest Earned</span>
+                                    <h3 id="savingsTotalInterest" style="color:#d97706;">₦0</h3>
                                 </div>
                             </div>
                         </div>

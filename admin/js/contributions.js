@@ -380,6 +380,39 @@ async function saveContrib() {
     document.getElementById('acNote').value   = '';
     if (alertEl) alertEl.classList.add('d-none');
 
+    // ── Write to member's localStorage contribData & apply interest ──
+    // This ensures the user sees the entry + any new interest milestone
+    // immediately when they next open their dashboard (even before server sync).
+    if (type === 'contribute') {
+        var memberContribData = { goal: 0, history: [], walletBalance: 0, cycleStartBalance: 0 };
+        try {
+            var stored = JSON.parse(localStorage.getItem(userKey('contribData', email)));
+            if (stored && Array.isArray(stored.history)) memberContribData = stored;
+        } catch (_e) {}
+
+        var isoNow = dateRaw ? new Date(dateRaw).toISOString() : new Date().toISOString();
+        var currentBal = (memberContribData.history || []).reduce(function (b, e) {
+            return e.type === 'withdraw' ? b - Number(e.amount || 0) : b + Number(e.amount || 0);
+        }, 0);
+
+        memberContribData.history.push({
+            id:           'C-ADM-' + Date.now(),
+            type:         'contribute',
+            amount:       amount,
+            note:         note || 'Admin recorded contribution',
+            date:         isoNow,
+            balanceAfter: currentBal + amount
+        });
+
+        // Apply interest milestones (helper lives in data.js, loaded first)
+        applyMemberInterestMilestones(memberContribData);
+
+        saveMemberContribData(email, memberContribData);
+
+        // Signal the user dashboard to refresh if it's open in another tab
+        localStorage.setItem('adminContributionUpdated', Date.now().toString());
+    }
+
     fullContribRefresh();
     adminToast('Entry recorded successfully.', 'success');
 }

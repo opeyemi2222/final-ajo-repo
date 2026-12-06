@@ -731,6 +731,12 @@ body {
     color: #1769d5;
 }
 
+/* Expired — grey */
+.status.expired {
+    background: #f1f5f9;
+    color: #64748b;
+}
+
 
 /* =========================================
    PRIMARY BUTTON
@@ -1538,6 +1544,13 @@ body {
 .contrib-type-badge.withdraw {
     background: #fffbeb;
     color: #92620a;
+}
+
+/* Interest milestone badge */
+.contrib-type-badge.interest {
+    background: #fffbeb;
+    color: #b45309;
+    border: 1px solid #fde68a;
 }
 
 

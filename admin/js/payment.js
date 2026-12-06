@@ -423,7 +423,13 @@ function addContributionEntryForPayment(email, payment, newStatus) {
 
     history.push(entry);
     contribData.history       = history;
-    contribData.walletBalance = finalBalance;
+
+    // Apply interest milestones before saving
+    applyMemberInterestMilestones(contribData);
+
+    contribData.walletBalance = contribData.history.reduce(function (b, e) {
+        return e.type === 'withdraw' ? b - Number(e.amount || 0) : b + Number(e.amount || 0);
+    }, 0);
     saveMemberContribData(email, contribData);
     return entry;
 }

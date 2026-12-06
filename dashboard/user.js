@@ -63,12 +63,18 @@ function getNextVisiblePayments() {
     var paid   = sorted.filter(function (p) {
         return p.status === "Paid" || p.status === "Completed" || p.status === "completed";
     });
+    var expired = sorted.filter(function (p) {
+        return p.status === "Expired" || p.status === "expired";
+    });
     var unpaid = sorted.filter(function (p) {
-        return p.status !== "Paid" && p.status !== "Completed" && p.status !== "completed";
+        var s = p.status || "";
+        return s !== "Paid" && s !== "Completed" && s !== "completed" &&
+               s !== "Expired" && s !== "expired";
     });
 
     var current = unpaid.length ? [unpaid[0]] : [];
-    return current.concat(paid.slice().reverse());
+    // Return: next unpaid first, then paid (newest-first), then expired (dimmed)
+    return current.concat(paid.slice().reverse()).concat(expired.slice().reverse());
 }
 
 function getInitials(name) {
@@ -204,7 +210,7 @@ function loadPaymentScheduleTable() {
     const tbody = document.getElementById("paymentScheduleTableBody");
     if (!tbody) return;
 
-    // Only show completed + the single next unpaid payment
+    // Show completed + next unpaid + all expired (so user can see what was cleared)
     let payments = getNextVisiblePayments();
 
     tbody.innerHTML = "";
@@ -225,7 +231,7 @@ function loadPaymentScheduleTable() {
         });
 
         var periodLabel = "Period";
-        if (dominantFreq === "Daily")       periodLabel = "Day";
+        if (dominantFreq === "Daily")            periodLabel = "Day";
         else if (dominantFreq === "Weekly")      periodLabel = "Week";
         else if (dominantFreq === "Fortnightly") periodLabel = "Fortnight";
         else if (dominantFreq === "Monthly")     periodLabel = "Month";
@@ -246,8 +252,26 @@ function loadPaymentScheduleTable() {
 
     payments.forEach(function (payment) {
         const status = payment.status || "Upcoming";
-        const displayStatus = (status === "Completed" || status === "completed") ? "Paid" : status;
-        const note   = payment.note
+        const isExpired  = status === "Expired"  || status === "expired";
+        const isCompleted = status === "Completed" || status === "completed" || status === "Paid" || status === "paid";
+        const displayStatus = isCompleted ? "Paid" : isExpired ? "Expired" : status;
+        const statusClass   = isCompleted ? "completed" : isExpired ? "expired" : status.toLowerCase();
+
+        // Show deadline badge if payment has one
+        var deadlineBadge = "";
+        if (payment.deadline) {
+            var dlDate   = new Date(payment.deadline + "T00:00:00");
+            var dlStr    = dlDate.toLocaleDateString("en-GB", { day:"2-digit", month:"short", year:"numeric" });
+            var today    = new Date(); today.setHours(0,0,0,0);
+            var daysLeft = Math.round((dlDate - today) / 86400000);
+            var dlColor  = daysLeft < 0 ? "#dc3545" : daysLeft <= 3 ? "#d97706" : "#6b7280";
+            deadlineBadge = `<small class="d-block" style="color:${dlColor};font-size:11px;">` +
+                `<i class="bi bi-clock-history me-1"></i>Closes ${dlStr}` +
+                (daysLeft >= 0 ? ` (${daysLeft}d left)` : " — Closed") +
+                `</small>`;
+        }
+
+        const note = payment.note
             ? `<small class="d-block text-muted">${payment.note}</small>`
             : "";
 
@@ -262,11 +286,12 @@ function loadPaymentScheduleTable() {
         }
 
         const tr = document.createElement("tr");
+        if (isExpired) tr.style.opacity = "0.55";
         tr.innerHTML = `
-            <td><strong>${payment.payment || "Scheduled Contribution"}</strong>${note}</td>
+            <td><strong>${payment.payment || "Scheduled Contribution"}</strong>${note}${deadlineBadge}</td>
             <td>₦${Number(payment.amount || 0).toLocaleString("en-NG")}</td>
             <td style="font-size:13px;">${periodVal}</td>
-            <td><span class="status ${displayStatus.toLowerCase()}">${displayStatus}</span></td>
+            <td><span class="status ${statusClass}">${displayStatus}</span></td>
             <td>
                 <button class="pmt-view-btn" onclick="openPaymentReceipt('${payment.id}')">
                     <i class="bi bi-eye"></i> View
@@ -499,12 +524,21 @@ document.addEventListener("DOMContentLoaded", function () {
         }
         // Admin updated the user's contribData (e.g. recorded a contribution)
         if (e.key && e.key.startsWith("contribData")) {
+            // Check for new interest before re-rendering
+            var d = getContribData();
+            var newInt = applyInterestMilestones(d);
+            if (newInt.length > 0) {
+                saveContribData(d);
+                var totalAwarded = newInt.reduce(function (s, entry) { return s + entry.amount; }, 0);
+                showInterestToast(totalAwarded, newInt[0] ? (newInt[0].bandsAwarded || 1) : 1);
+            }
             renderContribTab();
             loadDashboardOverview();
             loadMySavingsTab();
         }
         // Admin updated the user's scheduledPayments directly
         if (e.key && e.key.startsWith("scheduledPayments")) {
+            checkDeadlineExpiration();
             loadPaymentScheduleTable();
             loadMyPaymentsTable();
             loadDashboardOverview();
@@ -526,8 +560,9 @@ function getContribData() {
         };
         // Always recompute walletBalance from history to stay accurate
         // (handles cases where walletBalance got out of sync due to old bugs)
+        // Interest entries are credits just like contributions
         var computed = data.history.reduce(function (b, e) {
-            return e.type === 'contribute' ? b + e.amount : b - e.amount;
+            return e.type === 'withdraw' ? b - e.amount : b + e.amount;
         }, 0);
         data.walletBalance = computed;
 
@@ -546,13 +581,14 @@ function saveContribData(data) {
 }
 
 // Returns the TOTAL net wallet balance (across all cycles)
+// Interest entries count as credits
 function getContribBalance(data) {
     return typeof data.walletBalance === 'number'
         ? data.walletBalance
         : data.history.reduce(function (bal, entry) {
-            return entry.type === "contribute"
-                ? bal + entry.amount
-                : bal - entry.amount;
+            return entry.type === "withdraw"
+                ? bal - entry.amount
+                : bal + entry.amount;
         }, 0);
 }
 
@@ -840,6 +876,31 @@ function activatePlan() {
     plan.accountNumber = accountNumber;
     plan.bankName      = bankName;
 
+    // ── Read contribution deadline ──────────────────────────────
+    var deadlineRaw = ((document.getElementById("planDeadline") || {}).value || "").trim();
+    if (!deadlineRaw) {
+        showPlanAlert("Please set a contribution deadline (closing date) for this plan.", "danger");
+        var dlEl = document.getElementById("planDeadline");
+        if (dlEl) dlEl.focus();
+        return;
+    }
+    // Deadline must be on or after the plan's last payment date
+    var deadlineDate = new Date(deadlineRaw + "T23:59:59");
+    var lastPayDate  = new Date(plan.lastDate  + "T00:00:00");
+    if (deadlineDate < lastPayDate) {
+        showPlanAlert("The contribution deadline must be on or after the last payment date (" +
+            new Date(plan.lastDate + "T00:00:00").toLocaleDateString("en-GB",
+                { day:"2-digit", month:"short", year:"numeric" }) + ").", "danger");
+        return;
+    }
+    plan.deadline = deadlineRaw;  // "YYYY-MM-DD"
+
+    // Stable plan ID so all payments from this plan share the same reference
+    plan.planId   = plan.planId   || ("PLAN-" + Date.now());
+    plan.planName = plan.planName || ("Savings Plan — " +
+        new Date(plan.startDate + "T00:00:00").toLocaleDateString("en-GB",
+            { day:"2-digit", month:"short", year:"numeric" }));
+
     // Confirm if payments already exist
     var existing = [];
     try { existing = JSON.parse(localStorage.getItem(userKey("scheduledPayments"))) || []; } catch (e) {}
@@ -864,17 +925,21 @@ function activatePlan() {
         for (var i = 0; i < plan.totalPayments; i++) {
             var payDate = addInterval(startDate, plan.frequency, i);
             newPayments.push({
-                id:            "PAY-" + (Date.now() + i),
-                payment:       "Due " + fmtShort(payDate),
-                amount:        plan.perPayment,
-                frequency:     plan.frequency,
-                date:          toDateStr(payDate),
-                note:          plan.frequency + " payment — plan started " +
+                id:             "PAY-" + (Date.now() + i),
+                payment:        "Due " + fmtShort(payDate),
+                amount:         plan.perPayment,
+                frequency:      plan.frequency,
+                date:           toDateStr(payDate),
+                note:           plan.frequency + " payment — plan started " +
                                 new Date(plan.startDate + "T00:00:00")
                                     .toLocaleDateString("en-GB", { day:"2-digit", month:"short", year:"numeric" }),
-                status:        "Upcoming",
-                createdAt:     new Date().toISOString(),
-                _planGenerated: true   // flag so re-activating a plan can clean up old ones
+                status:         "Upcoming",
+                createdAt:      new Date().toISOString(),
+                _planGenerated: true,
+                // Deadline management fields
+                deadline:       plan.deadline,
+                planId:         plan.planId,
+                planName:       plan.planName
             });
         }
 
@@ -1186,15 +1251,22 @@ function renderContribHistory(data) {
     const sorted = data.history.slice().reverse();
 
     sorted.forEach(function (entry) {
-        const isContrib = entry.type === "contribute";
+        const isContrib   = entry.type === "contribute";
+        const isInterest  = entry.type === "interest";
+        const isWithdraw  = entry.type === "withdraw";
 
-        const badgeClass = isContrib ? "contribute" : "withdraw";
-        const badgeIcon  = isContrib ? "bi-arrow-up-circle-fill" : "bi-arrow-down-circle-fill";
-        const badgeLabel = isContrib ? "Contribute" : "Withdraw";
+        const badgeClass  = isContrib ? "contribute" : isInterest ? "interest" : "withdraw";
+        const badgeIcon   = isContrib
+            ? "bi-arrow-up-circle-fill"
+            : isInterest
+                ? "bi-star-fill"
+                : "bi-arrow-down-circle-fill";
+        const badgeLabel  = isContrib ? "Contribute" : isInterest ? "Interest" : "Withdraw";
 
-        const amountText = (isContrib ? "+" : "−") +
-            " ₦" + entry.amount.toLocaleString("en-NG");
-        const amountColor = isContrib ? "#198754" : "#dc3545";
+        const amountText  = isWithdraw
+            ? "−₦" + entry.amount.toLocaleString("en-NG")
+            : "+₦" + entry.amount.toLocaleString("en-NG");
+        const amountColor = isWithdraw ? "#dc3545" : isInterest ? "#d97706" : "#198754";
 
         const dateObj = new Date(entry.date);
         const dateStr = dateObj.toLocaleDateString("en-GB", {
@@ -1266,14 +1338,105 @@ function showContribAlert(message, type) {
 
 
 // =========================================
+// APP TOAST — global slide-in notification
+// Used for interest milestones and any
+// event-level alerts outside a tab.
+// =========================================
+
+function showAppToast(message, type, duration) {
+    var toastEl  = document.getElementById("appToast");
+    var iconEl   = document.getElementById("appToastIcon");
+    var msgEl    = document.getElementById("appToastMessage");
+    var bodyEl   = document.getElementById("appToastBody");
+    if (!toastEl || !msgEl) return;
+
+    // Type → colour + icon
+    var configs = {
+        success:  { bg: "#198754", icon: "bi-check-circle-fill" },
+        error:    { bg: "#dc3545", icon: "bi-exclamation-circle-fill" },
+        warning:  { bg: "#f59e0b", icon: "bi-exclamation-triangle-fill" },
+        interest: { bg: "#d97706", icon: "bi-star-fill" },
+        info:     { bg: "#0b2d89", icon: "bi-info-circle-fill" }
+    };
+    var cfg = configs[type] || configs.info;
+
+    toastEl.style.background = cfg.bg;
+    toastEl.style.color      = "#fff";
+    if (iconEl) {
+        iconEl.className = "bi " + cfg.icon;
+        iconEl.style.color = "#fff";
+    }
+    if (bodyEl) bodyEl.style.color = "#fff";
+    msgEl.textContent = message;
+
+    // Update close button to white
+    var closeBtn = toastEl.querySelector(".btn-close");
+    if (closeBtn) closeBtn.className = "btn-close btn-close-white me-2 m-auto";
+
+    var bsToast = bootstrap.Toast.getOrCreateInstance(toastEl, {
+        delay: duration || 5000,
+        autohide: true
+    });
+    bsToast.show();
+}
+
+// Specialised wrapper for interest milestone events
+function showInterestToast(totalAmount, bandCount) {
+    var milestone = bandCount === 1
+        ? "every ₦5,000 saved"
+        : bandCount + " × ₦5,000 milestones";
+    showAppToast(
+        "🌟 Interest credited! +₦" + totalAmount.toLocaleString("en-NG") +
+        " (0.1% on your total savings — " + milestone + ").",
+        "interest",
+        6000
+    );
+}
+
+
+// =========================================
 // CONTRIBUTIONS — FULL RENDER
 // =========================================
 
 function renderContribTab() {
-    const data = getContribData();
-    renderContribProgress(data);
-    renderContribStats(data);
-    renderContribHistory(data);
+    // ── One-time migration: remove old per-band interest entries ──────────
+    // Old logic created one ₦5 entry per ₦5,000 band.
+    // New logic uses a single consolidated entry. Migrate on first render.
+    (function migrateOldInterestEntries() {
+        var raw = getContribData();
+        var oldEntries = (raw.history || []).filter(function (e) {
+            // Old entries had bandNumber field and amount of exactly ₦5
+            return e.type === 'interest' && (e.bandNumber !== undefined || e.amount <= 5);
+        });
+        if (!oldEntries.length) return; // nothing to migrate
+
+        // Strip all old interest entries and reset the counter
+        raw.history = (raw.history || []).filter(function (e) {
+            return !(e.type === 'interest' && (e.bandNumber !== undefined || e.amount <= 5));
+        });
+        raw.interestBandsAwarded = 0;
+
+        // Recompute walletBalance without old interest
+        raw.walletBalance = raw.history.reduce(function (b, e) {
+            return e.type === 'withdraw' ? b - e.amount : b + e.amount;
+        }, 0);
+
+        saveContribData(raw);
+    })();
+
+    // Check + award any pending interest milestones first
+    var data        = getContribData();
+    var newInterest = applyInterestMilestones(data);
+    if (newInterest.length > 0) {
+        saveContribData(data);
+        var totalAwarded = newInterest.reduce(function (s, e) { return s + e.amount; }, 0);
+        showInterestToast(totalAwarded, newInterest[0].bandsAwarded || 1);
+    }
+
+    var refreshed = getContribData();
+    renderContribProgress(refreshed);
+    renderContribStats(refreshed);
+    renderContribHistory(refreshed);
     renderWalletCards();
 }
 
@@ -1556,6 +1719,70 @@ function _wdShowStep(step) {
     });
 }
 
+// =========================================
+// INTEREST MILESTONE SYSTEM
+// Rule: for every ₦5,000 band of TOTAL gross
+// contributions crossed, award 0.1% × ₦5,000
+// = ₦5 as an "interest" entry.
+// data.interestBandsAwarded tracks how many
+// bands have already been rewarded so we
+// never double-credit on re-renders.
+// Returns an array of interest entries added
+// (empty array if none were due).
+// =========================================
+
+var INTEREST_BAND = 5000;   // ₦5,000 per band
+var INTEREST_RATE = 0.001;  // 0.1% per band
+
+function applyInterestMilestones(data) {
+    var awarded = [];
+
+    // Gross contributions only — interest entries don't compound
+    var grossContrib = (data.history || [])
+        .filter(function (e) { return e.type === "contribute"; })
+        .reduce(function (s, e) { return s + e.amount; }, 0);
+
+    var bandsEarned         = Math.floor(grossContrib / INTEREST_BAND);
+    var bandsAlreadyAwarded = data.interestBandsAwarded || 0;
+    var newBands            = bandsEarned - bandsAlreadyAwarded;
+
+    if (newBands <= 0) return awarded;
+
+    // ONE consolidated entry for all new bands at once
+    // Interest = 0.1% of the TOTAL gross contribution amount reached
+    var totalInterest = Math.round(grossContrib * INTEREST_RATE);
+    // Subtract already-awarded interest to avoid double counting
+    var alreadyPaidInterest = Math.round((bandsAlreadyAwarded * INTEREST_BAND) * INTEREST_RATE);
+    var newInterestAmount   = totalInterest - alreadyPaidInterest;
+
+    if (newInterestAmount <= 0) {
+        data.interestBandsAwarded = bandsEarned;
+        return awarded;
+    }
+
+    // Current running balance before this interest entry
+    var runningBal = (data.history || []).reduce(function (b, e) {
+        return e.type === "withdraw" ? b - e.amount : b + e.amount;
+    }, 0);
+
+    var interestEntry = {
+        id:           "INT-" + Date.now(),
+        type:         "interest",
+        amount:       newInterestAmount,
+        note:         "0.1% interest on ₦" + grossContrib.toLocaleString("en-NG") + " saved",
+        date:         new Date().toISOString(),
+        balanceAfter: runningBal + newInterestAmount,
+        bandsAwarded: newBands
+    };
+
+    data.history.push(interestEntry);
+    data.walletBalance        = runningBal + newInterestAmount;
+    data.interestBandsAwarded = bandsEarned;
+    awarded.push(interestEntry);
+
+    return awarded;
+}
+
 function recordWithdrawal(amount, note, method) {
     var data    = getContribData();
     var balance = getContribBalance(data);
@@ -1804,6 +2031,10 @@ function loadMySavingsTab() {
         .filter(function (e) { return e.type === "contribute"; })
         .reduce(function (s, e) { return s + e.amount; }, 0);
 
+    const totalInterest = (data.history || [])
+        .filter(function (e) { return e.type === "interest"; })
+        .reduce(function (s, e) { return s + e.amount; }, 0);
+
     const totalWithdrawn = (data.history || [])
         .filter(function (e) { return e.type === "withdraw"; })
         .reduce(function (s, e) { return s + e.amount; }, 0);
@@ -1813,9 +2044,11 @@ function loadMySavingsTab() {
     var elW = document.getElementById("savingsTotalWithdrawn");
     var elB = document.getElementById("savingsNetBalance");
     var elG = document.getElementById("savingsGoalStat");
+    var elI = document.getElementById("savingsTotalInterest");
 
     if (elC) elC.textContent = "₦" + totalContrib.toLocaleString("en-NG");
     if (elW) elW.textContent = "₦" + totalWithdrawn.toLocaleString("en-NG");
+    if (elI) elI.textContent = totalInterest > 0 ? "₦" + totalInterest.toLocaleString("en-NG") : "₦0";
     if (elB) {
         elB.textContent = "₦" + Math.max(0, wallet).toLocaleString("en-NG");
         elB.style.color = wallet >= 0 ? "" : "#dc3545";
@@ -1892,11 +2125,16 @@ function loadMySavingsTab() {
     data.history.slice().reverse().forEach(function (entry) {
 
         var isContrib   = entry.type === "contribute";
-        var badgeClass  = isContrib ? "contribute" : "withdraw";
-        var badgeIcon   = isContrib ? "bi-arrow-up-circle-fill" : "bi-arrow-down-circle-fill";
-        var badgeLabel  = isContrib ? "Contribution" : "Withdrawal";
-        var amountSign  = isContrib ? "+" : "−";
-        var amountColor = isContrib ? "#198754" : "#dc3545";
+        var isInterest  = entry.type === "interest";
+        var isWithdraw  = entry.type === "withdraw";
+
+        var badgeClass  = isContrib ? "contribute" : isInterest ? "interest" : "withdraw";
+        var badgeIcon   = isContrib ? "bi-arrow-up-circle-fill"
+                        : isInterest ? "bi-star-fill"
+                        : "bi-arrow-down-circle-fill";
+        var badgeLabel  = isContrib ? "Contribution" : isInterest ? "Interest" : "Withdrawal";
+        var amountSign  = isWithdraw ? "−" : "+";
+        var amountColor = isWithdraw ? "#dc3545" : isInterest ? "#d97706" : "#198754";
 
         var dateObj = new Date(entry.date);
         var dateStr = dateObj.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
@@ -2704,6 +2942,151 @@ function checkGoalNotification() {
     }
 }
 
+// =========================================
+// DEADLINE EXPIRATION
+// =========================================
+// Scans scheduledPayments for any payment
+// whose deadline has PASSED (deadline < today)
+// and whose status is NOT Paid/Completed.
+// Marks those as 'Expired' locally and fires
+// a background PATCH to the server.
+// NEVER touches paid/completed entries.
+// Returns count of newly expired payments.
+// =========================================
+
+function checkDeadlineExpiration() {
+    var payments = [];
+    try { payments = JSON.parse(localStorage.getItem(userKey("scheduledPayments"))) || []; } catch (e) {}
+
+    var today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    var expiredIds  = [];
+    var expiredAt   = new Date().toISOString();
+    var changed     = false;
+
+    var updated = payments.map(function (p) {
+        // Skip if already paid, completed, or already expired
+        var s = (p.status || "").toLowerCase();
+        if (s === "paid" || s === "completed" || s === "expired") return p;
+
+        // Skip if no deadline set
+        if (!p.deadline) return p;
+
+        var deadlineDate = new Date(p.deadline + "T23:59:59");
+        if (deadlineDate < today) {
+            expiredIds.push(p.id);
+            changed = true;
+            return Object.assign({}, p, { status: "Expired", expiredAt: expiredAt });
+        }
+        return p;
+    });
+
+    if (!changed) return 0;
+
+    // Write updated payments back to localStorage
+    localStorage.setItem(userKey("scheduledPayments"), JSON.stringify(updated));
+
+    // Persist to server in the background — fire and forget
+    fetch("http://localhost:3000/expire-payments", {
+        method:  "POST",
+        headers: { "Content-Type": "application/json" },
+        body:    JSON.stringify({ ids: expiredIds, expiredAt: expiredAt })
+    }).catch(function () { /* server offline — localStorage is source of truth */ });
+
+    // Also PATCH the user's server payment records via syncToServer
+    syncToServer();
+
+    // Refresh UI to remove expired payments from active views
+    loadPaymentScheduleTable();
+    loadMyPaymentsTable();
+    loadDashboardOverview();
+
+    // Add a one-time expiration notification per plan
+    var plansSeen = {};
+    updated.filter(function (p) {
+        return p.status === "Expired" && expiredIds.indexOf(p.id) !== -1;
+    }).forEach(function (p) {
+        var planKey = p.planId || p.deadline || "default";
+        if (plansSeen[planKey]) return;
+        plansSeen[planKey] = true;
+
+        addNotif(
+            "info",
+            "Contribution Closed",
+            "The deadline for \"" + (p.planName || "your savings plan") +
+            "\" has passed (" + new Date(p.deadline + "T00:00:00")
+                .toLocaleDateString("en-GB", { day:"2-digit", month:"short", year:"numeric" }) +
+            "). Outstanding unpaid payments have been cleared from your dashboard."
+        );
+    });
+
+    renderNotifPanel();
+    return expiredIds.length;
+}
+
+
+// =========================================
+// DEADLINE REMINDER NOTIFICATIONS
+// =========================================
+// Fires a 'deadline' type notification when:
+//   - A payment has a deadline
+//   - The deadline is within the reminder window (default 7 days)
+//   - The payment is still unpaid
+//   - The same planId has NOT already been reminded today
+// =========================================
+
+function checkDeadlineReminders() {
+    var payments = [];
+    try { payments = JSON.parse(localStorage.getItem(userKey("scheduledPayments"))) || []; } catch (e) {}
+
+    var today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    var prefs   = getNotifPrefs();
+    var window_ = prefs.daysBefore || 7;    // reminder window in days
+
+    // Group unpaid payments by planId so we send one reminder per plan
+    var planMap = {};
+    payments.forEach(function (p) {
+        var s = (p.status || "").toLowerCase();
+        if (s === "paid" || s === "completed" || s === "expired") return;
+        if (!p.deadline) return;
+
+        var deadlineDate = new Date(p.deadline + "T00:00:00");
+        var daysLeft     = Math.round((deadlineDate - today) / 86400000);
+        if (daysLeft < 0 || daysLeft > window_) return;   // outside reminder window
+
+        var key = p.planId || p.deadline;
+        if (!planMap[key]) {
+            planMap[key] = {
+                planName:  p.planName || "your savings plan",
+                deadline:  p.deadline,
+                daysLeft:  daysLeft,
+                unpaidAmt: 0,
+                count:     0
+            };
+        }
+        planMap[key].unpaidAmt += Number(p.amount || 0);
+        planMap[key].count++;
+    });
+
+    Object.keys(planMap).forEach(function (key) {
+        var info     = planMap[key];
+        var dlStr    = new Date(info.deadline + "T00:00:00")
+            .toLocaleDateString("en-GB", { day:"2-digit", month:"long", year:"numeric" });
+        var urgency  = info.daysLeft === 0 ? "today!" : "in " + info.daysLeft + " day" + (info.daysLeft !== 1 ? "s" : "") + ".";
+        var title    = "Deadline Approaching: " + info.planName;
+        var message  = "Reminder: The deadline for \"" + info.planName + "\" is " + urgency +
+            " You have " + info.count + " outstanding payment" + (info.count !== 1 ? "s" : "") +
+            " (₦" + info.unpaidAmt.toLocaleString("en-NG") + ") due before " + dlStr + ". Please complete your payment.";
+
+        // addNotif already deduplicates same type+title per calendar day
+        addNotif("due", title, message);
+    });
+}
+
+
 // ---- Wire up bell button + panel toggle ----
 
 function initNotifBell() {
@@ -2772,8 +3155,12 @@ function initNotifBell() {
 // Called from DOMContentLoaded in the existing code block.
 
 document.addEventListener("DOMContentLoaded", function () {
-    // Run checks and build initial notifications
+    // Run deadline expiration FIRST (clears expired payments before anything renders)
+    checkDeadlineExpiration();
+
+    // Then check due-date notifications and deadline reminders
     checkPaymentNotifications();
+    checkDeadlineReminders();
     checkGoalNotification();
 
     // Render the panel with whatever is stored

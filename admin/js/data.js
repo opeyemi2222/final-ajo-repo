@@ -355,11 +355,15 @@ function getAllContributions() {
 
         (data.history || []).forEach(function (entry) {
             if (entry.id && seen.has(String(entry.id))) return; // already in list
+            var entryType = String(entry.type || '').toLowerCase();
+            // Preserve 'interest' type; everything else that isn't 'withdraw' is 'contribute'
+            var normType = entryType === 'withdraw' ? 'withdraw'
+                         : entryType === 'interest' ? 'interest'
+                         : 'contribute';
             result.push(Object.assign({}, entry, {
                 email:      acc.email,
                 memberName: acc.name || acc.email,
-                // Normalise type: anything not 'withdraw' is a contribution
-                type: String(entry.type || '').toLowerCase() === 'withdraw' ? 'withdraw' : 'contribute'
+                type:       normType
             }));
             if (entry.id) seen.add(String(entry.id));
         });
@@ -398,6 +402,64 @@ function getMemberContribData(email) {
 /** Save contribData for one member (used by admin contribution recorder). */
 function saveMemberContribData(email, data) {
     localStorage.setItem(userKey('contribData', email), JSON.stringify(data));
+}
+
+// =========================================
+// INTEREST MILESTONE HELPER (shared admin)
+// Every ₦5,000 of gross contributions earns
+// 0.1% (₦5) interest, tracked via
+// data.interestBandsAwarded so it's never
+// double-awarded. Used by payment.js and
+// contributions.js.
+// Returns count of new interest entries added.
+// =========================================
+var _ADMIN_INTEREST_BAND = 5000;
+var _ADMIN_INTEREST_RATE = 0.001; // 0.1% per band
+
+function applyMemberInterestMilestones(contribData) {
+    var history = Array.isArray(contribData.history) ? contribData.history : [];
+
+    // Gross contributions only
+    var grossContrib = history
+        .filter(function (e) { return e.type === 'contribute'; })
+        .reduce(function (s, e) { return s + Number(e.amount || 0); }, 0);
+
+    var bandsEarned         = Math.floor(grossContrib / _ADMIN_INTEREST_BAND);
+    var bandsAlreadyAwarded = typeof contribData.interestBandsAwarded === 'number'
+        ? contribData.interestBandsAwarded : 0;
+    var newBands = bandsEarned - bandsAlreadyAwarded;
+
+    if (newBands <= 0) return 0;
+
+    // ONE consolidated entry for all new bands
+    var totalInterest       = Math.round(grossContrib * _ADMIN_INTEREST_RATE);
+    var alreadyPaidInterest = Math.round((bandsAlreadyAwarded * _ADMIN_INTEREST_BAND) * _ADMIN_INTEREST_RATE);
+    var newInterestAmount   = totalInterest - alreadyPaidInterest;
+
+    if (newInterestAmount <= 0) {
+        contribData.interestBandsAwarded = bandsEarned;
+        return 0;
+    }
+
+    var runningBal = history.reduce(function (b, e) {
+        return e.type === 'withdraw'
+            ? b - Number(e.amount || 0)
+            : b + Number(e.amount || 0);
+    }, 0);
+
+    history.push({
+        id:           'INT-ADM-' + Date.now(),
+        type:         'interest',
+        amount:       newInterestAmount,
+        note:         '0.1% interest on ₦' + grossContrib.toLocaleString('en-NG') + ' saved',
+        date:         new Date().toISOString(),
+        balanceAfter: runningBal + newInterestAmount,
+        bandsAwarded: newBands
+    });
+
+    contribData.interestBandsAwarded = bandsEarned;
+    contribData.walletBalance = runningBal + newInterestAmount;
+    return 1; // one entry added
 }
 
 /** Calculate current net balance from a contribData object. */
