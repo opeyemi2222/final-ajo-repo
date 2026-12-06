@@ -512,8 +512,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // they write to localStorage and set 'adminPaymentUpdated'.
     // We listen here so the user's dashboard refreshes automatically
     // without the user needing to reload the page.
-    window.addEventListener("storage", function (e) {
-        // Admin marked a payment — refresh payment tables + dashboard overview
+    window.addEventListener("storage", function (e) {        // Admin marked a payment — refresh payment tables + dashboard overview
         if (e.key === "adminPaymentUpdated" || e.key === "adminContributionUpdated") {
             loadPaymentScheduleTable();
             loadMyPaymentsTable();
@@ -544,6 +543,17 @@ document.addEventListener("DOMContentLoaded", function () {
             loadDashboardOverview();
         }
     });
+
+    // ===== PERIODIC DEADLINE CHECKER =====
+    // Runs every 60 seconds while the dashboard is open.
+    // Catches deadlines that pass while the user is on the page.
+    setInterval(function () {
+        var expired = checkDeadlineExpiration();
+        if (expired > 0) {
+            checkDeadlineReminders();
+            renderNotifPanel();
+        }
+    }, 60 * 1000);
 
 });
 
@@ -706,6 +716,14 @@ function renderPlanPreview() {
         plan.totalPayments + " payment" + (plan.totalPayments !== 1 ? "s" : "");
     document.getElementById("planFirstDate").textContent = fmtDate(plan.firstDate);
     document.getElementById("planLastDate").textContent  = fmtDate(plan.lastDate);
+
+    // Show deadline in preview if set
+    var dlEl = document.getElementById("planPreviewDeadline");
+    if (dlEl) {
+        var dlRaw = ((document.getElementById("planDeadline") || {}).value || "").trim();
+        dlEl.textContent = dlRaw ? fmtDate(dlRaw) : "Not set";
+        dlEl.style.color = dlRaw ? "#dc3545" : "#9ca3af";
+    }
 }
 
 // ---- Toggle between form and active summary ----
@@ -757,6 +775,32 @@ function showActivePlanSummary(plan) {
                 '<strong>' + r.value + '</strong>' +
             '</div>';
         }).join("");
+    }
+
+    // ── Deadline banner ──────────────────────────────────────────
+    var bannerEl  = document.getElementById("activePlanDeadlineBanner");
+    var bannerTxt = document.getElementById("activePlanDeadlineText");
+    if (bannerEl && plan.deadline) {
+        var dlDate   = new Date(plan.deadline + "T00:00:00");
+        var dlStr    = dlDate.toLocaleDateString("en-GB", { day:"2-digit", month:"long", year:"numeric" });
+        var today    = new Date(); today.setHours(0,0,0,0);
+        var daysLeft = Math.round((dlDate - today) / 86400000);
+        var dlStatus = daysLeft < 0
+            ? "Closed " + Math.abs(daysLeft) + " day" + (Math.abs(daysLeft) !== 1 ? "s" : "") + " ago"
+            : daysLeft === 0 ? "Closes today!"
+            : daysLeft + " day" + (daysLeft !== 1 ? "s" : "") + " remaining";
+        if (bannerTxt) bannerTxt.textContent = dlStr + " — " + dlStatus;
+        bannerEl.classList.remove("d-none");
+        bannerEl.style.display = "flex";
+        // Turn red when expired or ≤3 days left
+        if (daysLeft <= 3) {
+            bannerEl.style.background    = daysLeft < 0 ? "#fef2f2" : "#fff7ed";
+            bannerEl.style.borderColor   = daysLeft < 0 ? "#fca5a5" : "#fde68a";
+            bannerEl.querySelector("i").style.color = daysLeft < 0 ? "#dc2626" : "#d97706";
+            if (bannerTxt) bannerTxt.style.color = daysLeft < 0 ? "#b91c1c" : "#92620a";
+        }
+    } else if (bannerEl) {
+        bannerEl.classList.add("d-none");
     }
 
     // Deactivate plan button (inside summary)
@@ -1007,7 +1051,7 @@ function initSavingsPlan() {
 
     // Live preview on any input change
     ["goalAmountInput", "planDurationNum", "planDurationUnit",
-     "planFrequency", "planStartDate"].forEach(function (id) {
+     "planFrequency", "planStartDate", "planDeadline"].forEach(function (id) {
         var el = document.getElementById(id);
         if (el) {
             el.addEventListener("input",  renderPlanPreview);
@@ -2477,11 +2521,15 @@ function openActivityReport() {
 
             history.forEach(function (entry, idx) {
                 var isContrib   = entry.type === "contribute";
-                var badgeClass  = isContrib ? "contribute" : "withdraw";
-                var badgeIcon   = isContrib ? "bi-arrow-down-circle-fill" : "bi-arrow-up-circle-fill";
-                var badgeLabel  = isContrib ? "Contribution" : "Withdrawal";
-                var amountSign  = isContrib ? "+" : "−";
-                var amountColor = isContrib ? "#16a34a" : "#dc2626";
+                var isInterest  = entry.type === "interest";
+                var isWithdraw  = entry.type === "withdraw";
+                var badgeClass  = isContrib ? "contribute" : isInterest ? "interest" : "withdraw";
+                var badgeIcon   = isContrib ? "bi-arrow-down-circle-fill"
+                                : isInterest ? "bi-star-fill"
+                                : "bi-arrow-up-circle-fill";
+                var badgeLabel  = isContrib ? "Contribution" : isInterest ? "Interest" : "Withdrawal";
+                var amountSign  = isWithdraw ? "−" : "+";
+                var amountColor = isWithdraw ? "#dc2626" : isInterest ? "#d97706" : "#16a34a";
 
                 var dateObj = new Date(entry.date);
                 var dateStr = dateObj.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
@@ -2603,22 +2651,29 @@ function openContribHistory() {
 
         tbody.innerHTML = filtered.map(function (e, i) {
             var isContrib  = e.type === "contribute";
+            var isInterest = e.type === "interest";
+            var isWithdraw = e.type === "withdraw";
             var dateObj    = new Date(e.date);
             var dateStr    = dateObj.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
             var timeStr    = dateObj.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-            var amtStr     = (isContrib ? "+" : "−") + "₦" + Number(e.amount || 0).toLocaleString("en-NG");
+            var amtStr     = isWithdraw
+                ? "−₦" + Number(e.amount || 0).toLocaleString("en-NG")
+                : "+₦" + Number(e.amount || 0).toLocaleString("en-NG");
             var balStr     = "₦" + Number(e.balanceAfter || 0).toLocaleString("en-NG");
-            var amtColor   = isContrib ? "#16a34a" : "#dc2626";
-            var badgeBg    = isContrib ? "#dcfce7" : "#fee2e2";
-            var badgeColor = isContrib ? "#15803d" : "#b91c1c";
-            var badgeText  = isContrib ? "Contribution" : "Withdrawal";
-            var badgeIcon  = isContrib ? "bi-arrow-down-circle-fill" : "bi-arrow-up-circle-fill";
+            var amtColor   = isWithdraw ? "#dc2626" : isInterest ? "#d97706" : "#16a34a";
+            var badgeBg    = isWithdraw ? "#fee2e2" : isInterest ? "#fffbeb" : "#dcfce7";
+            var badgeColor = isWithdraw ? "#b91c1c" : isInterest ? "#92620a" : "#15803d";
+            var badgeBorder = isInterest ? "1px solid #fde68a" : "none";
+            var badgeText  = isWithdraw ? "Withdrawal" : isInterest ? "Interest" : "Contribution";
+            var badgeIcon  = isWithdraw ? "bi-arrow-up-circle-fill"
+                           : isInterest ? "bi-star-fill"
+                           : "bi-arrow-down-circle-fill";
             var rowBg      = i % 2 === 0 ? "#fff" : "#f9fafb";
 
             return '<tr style="background:' + rowBg + ';border-bottom:1px solid #f1f5f9;">' +
                 '<td style="padding:10px 16px;color:#9ca3af;">' + (i + 1) + '</td>' +
                 '<td style="padding:10px 16px;">' +
-                    '<span style="background:' + badgeBg + ';color:' + badgeColor + ';font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;white-space:nowrap;">' +
+                    '<span style="background:' + badgeBg + ';color:' + badgeColor + ';border:' + badgeBorder + ';font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;white-space:nowrap;">' +
                         '<i class="bi ' + badgeIcon + ' me-1"></i>' + badgeText +
                     '</span>' +
                 '</td>' +

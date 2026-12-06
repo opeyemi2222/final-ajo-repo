@@ -134,23 +134,29 @@ function normalizePayments(raw) {
         var uiStatus = 'Upcoming';
         if (status === 'paid' || status === 'completed' || status === 'complete') uiStatus = 'Paid';
         else if (status === 'pending') uiStatus = 'Pending';
+        else if (status === 'expired') uiStatus = 'Expired';
 
         return {
-            id:            String(entry.id || ('P-' + Math.random().toString(36).slice(2))),
-            email:         email,
-            memberName:    memberName || email || 'Unknown Member',
-            memberId:      String(entry.memberId || ''),
-            payment:       entry.payment || entry.description || 'Scheduled payment',
-            amount:        Number(entry.amount || 0),
-            date:          entry.date || entry.dueDate || entry.createdAt || new Date().toISOString(),
-            status:        uiStatus,
-            frequency:     entry.frequency     || '',
-            note:          entry.note          || '',
-            // Only populate paymentMethod when one was actually stored
-            paymentMethod: entry.paymentMethod || '',
-            cardType:      entry.cardType      || '',
-            cardLast:      entry.cardLast      || '',
-            paidAt:        entry.paidAt        || ''
+            id:             String(entry.id || ('P-' + Math.random().toString(36).slice(2))),
+            email:          email,
+            memberName:     memberName || email || 'Unknown Member',
+            memberId:       String(entry.memberId || ''),
+            payment:        entry.payment || entry.description || 'Scheduled payment',
+            amount:         Number(entry.amount || 0),
+            date:           entry.date || entry.dueDate || entry.createdAt || new Date().toISOString(),
+            status:         uiStatus,
+            frequency:      entry.frequency     || '',
+            note:           entry.note          || '',
+            paymentMethod:  entry.paymentMethod || '',
+            cardType:       entry.cardType      || '',
+            cardLast:       entry.cardLast      || '',
+            paidAt:         entry.paidAt        || '',
+            // Deadline management fields — always pass through
+            deadline:       entry.deadline      || '',
+            planId:         entry.planId        || '',
+            planName:       entry.planName      || '',
+            expiredAt:      entry.expiredAt     || '',
+            _planGenerated: entry._planGenerated || false
         };
     });
 }
@@ -499,6 +505,8 @@ function getAllPayments() {
             result.push(Object.assign({}, p, {
                 email:      acc.email,
                 memberName: acc.name || acc.email
+                // Note: deadline/planId/planName/expiredAt/_planGenerated are preserved
+                // by Object.assign — no need to list them explicitly
             }));
             if (p.id) seen.add(String(p.id));
         });

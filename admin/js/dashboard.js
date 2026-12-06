@@ -274,6 +274,16 @@ document.addEventListener('DOMContentLoaded', async function () {
     if (welcomeEl && adminUser.firstName) {
         welcomeEl.textContent = 'Welcome back, ' + adminUser.firstName + ' 👋';
     }
+
+    // ── Periodic deadline checker (every 60 seconds) ──────────
+    // loadPendingPayments already filters Expired — the interval
+    // triggers a re-fetch and re-render to catch newly expired items.
+    setInterval(function () {
+        ensureAdminDataLoaded(true).then(function () {
+            loadStats();
+            loadPendingPayments();
+        }).catch(function () {});
+    }, 60 * 1000);
 });
 
 // ── Generic DOMContentLoaded for non-dashboard pages ─────────

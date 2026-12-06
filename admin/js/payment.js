@@ -32,10 +32,12 @@ function escapeHtml(str) {
 function buildPaymentList() {
     var raw = getAllPayments();
 
-    // Keep only Pending and Paid — strip Upcoming
+    // Keep only Pending and Paid — strip Upcoming and Expired
     var filtered = raw.filter(function (p) {
         var s = (p.status || '').toLowerCase();
         return s === 'pending' || s === 'paid' || s === 'completed';
+        // 'expired' is intentionally excluded — expired payments never appear
+        // in the admin pending queue; they were cleared when the deadline passed
     });
 
     // Normalise statuses
@@ -295,6 +297,87 @@ function populateMemberFilter() {
             return '<option value="' + escapeHtml(a.email) + '">' + escapeHtml(a.name || a.email) + '</option>';
         }).join('');
     sel.innerHTML = '<option value="">All Members</option>' + options;
+}
+
+// =========================================
+// ADMIN DEADLINE EXPIRATION RUNNER
+// =========================================
+// Runs on page load and periodically.
+// Scans ALL members' scheduledPayments,
+// marks any unpaid payment whose deadline
+// has passed as 'Expired', writes it back
+// to localStorage per-member, and fires
+// the /expire-payments server route.
+// NEVER modifies paid/completed entries.
+// NEVER touches contribData — only payments.
+// =========================================
+
+function runAdminDeadlineExpiration() {
+    var accounts = getAccounts();
+    var today    = new Date();
+    today.setHours(0, 0, 0, 0);
+    var expiredAt = new Date().toISOString();
+
+    var allExpiredIds = [];
+    var changed       = false;
+
+    accounts.forEach(function (acc) {
+        var payments = getMemberPayments(acc.email);
+        if (!payments.length) return;
+
+        var memberChanged = false;
+        var updated = payments.map(function (p) {
+            var s = (p.status || '').toLowerCase();
+            // Skip paid, completed, already expired
+            if (s === 'paid' || s === 'completed' || s === 'expired') return p;
+            if (!p.deadline) return p;
+
+            var deadlineDate = new Date(p.deadline + 'T23:59:59');
+            if (deadlineDate < today) {
+                allExpiredIds.push(p.id);
+                memberChanged = true;
+                changed       = true;
+                return Object.assign({}, p, { status: 'Expired', expiredAt: expiredAt });
+            }
+            return p;
+        });
+
+        if (memberChanged) {
+            saveMemberPayments(acc.email, updated);
+            // Signal the user's dashboard to refresh if open in another tab
+            try {
+                localStorage.setItem('adminPaymentUpdated', JSON.stringify({
+                    email: acc.email, status: 'Expired', ts: Date.now()
+                }));
+            } catch (e) {}
+        }
+    });
+
+    if (!changed) return;
+
+    // Update the in-memory API cache so the UI reflects changes immediately
+    (__adminApiCache.payments || []).forEach(function (p) {
+        if (allExpiredIds.indexOf(p.id) !== -1) {
+            var s = (p.status || '').toLowerCase();
+            if (s !== 'paid' && s !== 'completed') {
+                p.status    = 'Expired';
+                p.expiredAt = expiredAt;
+            }
+        }
+    });
+
+    // Persist to server in the background
+    fetch(getApiBase() + '/expire-payments', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ ids: allExpiredIds, expiredAt: expiredAt })
+    }).catch(function () { /* server offline — localStorage is source of truth */ });
+
+    // Rebuild lists to remove newly expired from pending queue
+    fullRefresh();
+    adminToast(allExpiredIds.length + ' payment' +
+        (allExpiredIds.length !== 1 ? 's' : '') +
+        ' expired and removed from the pending queue.', 'info');
 }
 
 // ── Full refresh ──────────────────────────────────────────────
@@ -623,6 +706,11 @@ async function updatePaymentStatus(email, id, newStatus) {
 document.addEventListener('DOMContentLoaded', async function () {
 
     await ensureAdminDataLoaded();
+
+    // Run deadline expiration BEFORE first render so expired payments
+    // never appear in the pending queue
+    runAdminDeadlineExpiration();
+
     fullRefresh();
 
     // Filter / search events
@@ -660,6 +748,13 @@ document.addEventListener('DOMContentLoaded', async function () {
 
     // Re-render if admin data refreshes
     window.addEventListener('adminDataChanged', function () {
+        runAdminDeadlineExpiration();
         fullRefresh();
     });
+
+    // ── Periodic deadline checker (every 60 seconds) ──────────
+    // Catches deadlines that pass while the admin keeps the page open.
+    setInterval(function () {
+        runAdminDeadlineExpiration();
+    }, 60 * 1000);
 });
