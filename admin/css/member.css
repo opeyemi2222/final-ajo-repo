@@ -52,3 +52,47 @@ body.dark-mode .member-view-row {
 }
 
 body.dark-mode .member-view-row span { color: #94a3b8; }
+
+
+/* =========================================
+   RESPONSIVE FIXES
+========================================= */
+
+/* Table action buttons: smaller on mobile */
+@media (max-width: 768px) {
+    .table .btn-sm {
+        padding: 4px 7px;
+        font-size: 11px;
+    }
+}
+
+/* Member view modal: stack label/value rows on tiny screens */
+@media (max-width: 480px) {
+    .member-view-row {
+        flex-direction: column;
+        gap: 2px;
+        align-items: flex-start;
+    }
+    .member-view-row strong {
+        font-size: 13px;
+        word-break: break-all;
+    }
+    /* Member stats cards: single column */
+    .member-stat-cards {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+@media (max-width: 360px) {
+    .member-stat-cards {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Member table horizontal scroll */
+@media (max-width: 768px) {
+    .table-responsive {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+}

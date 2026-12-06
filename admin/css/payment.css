@@ -36,3 +36,52 @@
 
 /* Dark mode */
 body.dark-mode .ref-mono { color: #94a3b8; }
+
+
+/* =========================================
+   RESPONSIVE FIXES
+========================================= */
+
+/* Pending payments table: horizontal scroll */
+@media (max-width: 768px) {
+    .table-responsive {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+    .table thead th,
+    .table tbody td {
+        padding: 9px 10px;
+        font-size: 12px;
+    }
+    .table .badge {
+        font-size: 10px;
+        padding: 3px 8px;
+    }
+}
+
+/* Payment receipt modal: compact on small phones */
+@media (max-width: 480px) {
+    .pmt-status-icon {
+        width: 44px;
+        height: 44px;
+        font-size: 18px;
+    }
+    .approveBtn,
+    .markPendingBtn {
+        padding: 5px 10px;
+        font-size: 11px;
+    }
+}
+
+/* Right-side panel (member drill-down): full-width on mobile */
+@media (max-width: 768px) {
+    .payment-panel-right {
+        width: 100% !important;
+        min-width: 0 !important;
+        border-left: none !important;
+        border-top: 1px solid var(--border-light, #e5e7eb);
+    }
+    .payments-layout {
+        flex-direction: column !important;
+    }
+}

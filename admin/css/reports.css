@@ -34,3 +34,47 @@
 body.dark-mode #topContribsBody tr:first-child  { background: #1a1500; }
 body.dark-mode #topContribsBody tr:nth-child(2)  { background: #0f172a; }
 body.dark-mode #topContribsBody tr:nth-child(3)  { background: #1a0e00; }
+
+
+/* =========================================
+   RESPONSIVE FIXES
+========================================= */
+
+/* Chart card: shorter canvas on small screens */
+@media (max-width: 768px) {
+    .chart-card canvas {
+        max-height: 220px;
+    }
+    /* Report action buttons: stack on small phones */
+    .report-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .report-actions .primary-btn {
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+/* Tables: scroll + compact */
+@media (max-width: 768px) {
+    .table-responsive {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+    .table thead th,
+    .table tbody td {
+        padding: 9px 10px;
+        font-size: 12px;
+    }
+    /* Top contributors medals column */
+    #topContribsBody td:first-child {
+        font-size: 16px;
+    }
+}
+
+@media (max-width: 480px) {
+    .chart-card canvas {
+        max-height: 180px;
+    }
+}

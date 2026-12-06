@@ -915,3 +915,82 @@ body.dark .settings-back-btn:hover {
     background: linear-gradient(135deg, #1d4ed8 0%, #3b82f6 100%);
     box-shadow: 0 6px 20px rgba(37, 99, 235, 0.4);
 }
+
+
+/* =========================================
+   RESPONSIVE FIXES — 576px & below
+========================================= */
+
+@media (max-width: 575px) {
+
+    /* Settings card: edge-to-edge on phone */
+    .settings-card {
+        border-radius: 0;
+        border-left: none;
+        border-right: none;
+        padding: 0;
+    }
+
+    /* Settings content inner padding */
+    .settings-content {
+        padding: 16px 14px;
+    }
+
+    /* Section title: tighter */
+    .settings-section-title {
+        font-size: 13px;
+        padding: 10px 14px;
+    }
+
+    /* Setting rows: stack label + control vertically */
+    .setting-row {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+    }
+
+    /* Notification select: full-width instead of fixed 160px */
+    .notif-select {
+        width: 100% !important;
+        flex-shrink: 1;
+    }
+
+    /* Theme previews: stack vertically */
+    .theme-preview-wrap {
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .theme-preview-card {
+        width: 100% !important;
+        min-width: 0;
+    }
+
+    /* Save/action buttons: full-width */
+    .settings-save-btn,
+    .settings-action-btn {
+        width: 100%;
+        justify-content: center;
+    }
+
+    /* Danger zone: stack buttons */
+    .danger-zone-actions {
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .danger-zone-actions button {
+        width: 100%;
+    }
+}
+
+/* Very small phones */
+@media (max-width: 360px) {
+    .settings-content {
+        padding: 12px 10px;
+    }
+
+    .setting-row label {
+        font-size: 13px;
+    }
+}

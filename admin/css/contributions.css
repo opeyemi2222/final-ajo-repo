@@ -30,3 +30,49 @@
 /* Dark mode */
 body.dark-mode .contrib-receipt-icon.in  { background: #064e3b; color: #6ee7b7; }
 body.dark-mode .contrib-receipt-icon.out { background: #450a0a; color: #fca5a5; }
+
+
+/* =========================================
+   RESPONSIVE FIXES
+========================================= */
+
+/* Contributions table: horizontal scroll + tighter cells */
+@media (max-width: 768px) {
+    .table-responsive {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+    .table thead th,
+    .table tbody td {
+        padding: 9px 10px;
+        font-size: 12px;
+    }
+    /* Note cell: allow wrapping on mobile */
+    .note-cell {
+        max-width: 140px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+}
+
+/* Right panel drill-down: full-width on mobile */
+@media (max-width: 768px) {
+    .contrib-panel-right {
+        width: 100% !important;
+        min-width: 0 !important;
+        border-left: none !important;
+        border-top: 1px solid var(--border-light, #e5e7eb);
+    }
+    .contribs-layout {
+        flex-direction: column !important;
+    }
+}
+
+@media (max-width: 480px) {
+    .contrib-receipt-icon {
+        width: 48px;
+        height: 48px;
+        font-size: 20px;
+    }
+}

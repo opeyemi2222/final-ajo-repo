@@ -971,3 +971,107 @@ body.dark .profile-back-btn:hover {
     background: linear-gradient(135deg, #1d4ed8 0%, #3b82f6 100%);
     box-shadow: 0 6px 20px rgba(37, 99, 235, 0.4);
 }
+
+
+/* =========================================
+   RESPONSIVE FIXES — 576px & below
+========================================= */
+
+@media (max-width: 575px) {
+
+    /* Profile card fills screen edge-to-edge */
+    .profile-card {
+        padding: 0;
+        border-radius: 0;
+        border-left: none;
+        border-right: none;
+    }
+
+    /* Avatar + name row: smaller avatar, tighter gap */
+    .profile-overview {
+        gap: 14px;
+        padding: 16px;
+    }
+
+    .profile-avatar,
+    .avatar-preview {
+        width: 72px !important;
+        height: 72px !important;
+        font-size: 22px !important;
+        flex-shrink: 0;
+    }
+
+    .profile-name {
+        font-size: 16px;
+    }
+
+    .profile-role,
+    .profile-email {
+        font-size: 12px;
+    }
+
+    /* Detail rows: stack label above value */
+    .profile-detail-item {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+        padding: 10px 0;
+    }
+
+    .profile-detail-item span:first-child {
+        font-size: 11px;
+        color: #9ca3af;
+        text-transform: uppercase;
+        letter-spacing: .04em;
+    }
+
+    .profile-detail-item strong,
+    .profile-detail-item span:last-child {
+        font-size: 13px;
+        word-break: break-all;
+    }
+
+    /* Section headings */
+    .profile-section-title {
+        font-size: 13px;
+        padding: 10px 16px;
+    }
+
+    /* Edit form inputs: full-width */
+    .profile-form .form-control,
+    .profile-form .form-select {
+        font-size: 14px;
+    }
+
+    /* Save button full-width */
+    .profile-save-btn,
+    .profile-back-btn {
+        width: 100%;
+        justify-content: center;
+    }
+
+    /* Tab pills: compact */
+    .profile-tabs .nav-link {
+        font-size: 12px;
+        padding: 8px 12px;
+    }
+
+    /* Avatar upload box: smaller */
+    .avatar-upload-box {
+        width: 90px;
+        height: 90px;
+    }
+}
+
+/* Very small phones */
+@media (max-width: 360px) {
+    .profile-overview {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+    }
+    .profile-avatar {
+        width: 64px !important;
+        height: 64px !important;
+    }
+}

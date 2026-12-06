@@ -1243,3 +1243,47 @@ body {
 }
 
 .cvv-toggle:hover { color: #0b2d89; }
+
+
+/* =========================================
+   RESPONSIVE FIXES
+========================================= */
+
+/* Tablet (769–991px): 2-col layout gets cramped */
+@media (max-width: 991px) and (min-width: 769px) {
+    .payment-layout {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+    .payment-main {
+        padding: 100px 24px 40px;
+    }
+}
+
+/* ATM card preview: prevent overflow on small screens */
+@media (max-width: 480px) {
+    .card-preview {
+        font-size: 11px;
+        padding: 16px;
+    }
+    .card-number {
+        font-size: 15px !important;
+        letter-spacing: .1em !important;
+    }
+    .card-type-group {
+        flex-wrap: wrap;
+    }
+}
+
+/* Very small phones */
+@media (max-width: 360px) {
+    .payment-heading h1 {
+        font-size: 18px;
+    }
+    .payment-step-label {
+        font-size: 11px;
+    }
+    .payment-method-tile {
+        padding: 12px 10px;
+    }
+}

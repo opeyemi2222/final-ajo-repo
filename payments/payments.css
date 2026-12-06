@@ -723,3 +723,56 @@ body.dark .pending-admin-notice {
 body.dark .pending-admin-notice strong { color: #fcd34d !important; }
 body.dark .pending-admin-notice p      { color: #fde68a !important; }
 body.dark .pending-admin-notice > i    { color: #fcd34d !important; }
+
+
+/* =========================================
+   RESPONSIVE FIXES
+========================================= */
+
+/* Tablet (769–991px): table compresses before mobile kicks in */
+@media (max-width: 991px) and (min-width: 769px) {
+    .payments-main {
+        padding: 30px 20px;
+    }
+    .payments-card-header {
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+    .payment-tools {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+    .table th,
+    .table td {
+        padding: 10px 10px;
+        font-size: 12px;
+    }
+    /* Allow table to scroll horizontally on tablet */
+    .payments-card .table-responsive {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+}
+
+/* Small phone extra polish */
+@media (max-width: 480px) {
+    .payments-card-header {
+        padding: 16px;
+    }
+    .payments-card-header h4 {
+        font-size: 15px;
+    }
+    .payment-stat-card h3 {
+        font-size: 20px;
+    }
+    .table th,
+    .table td {
+        padding: 7px 8px;
+        font-size: 11px;
+        white-space: nowrap;
+    }
+    .schedule-payment-btn {
+        font-size: 13px;
+        padding: 0 14px;
+    }
+}

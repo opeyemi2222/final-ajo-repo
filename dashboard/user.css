@@ -3662,3 +3662,251 @@ body.dark .bottom-nav-item.active {
 body.dark .bottom-nav-item.active::before {
     background: var(--primary, #4f7ef8);
 }
+
+
+/* =========================================
+   RESPONSIVE FIXES — GLOBAL PASS
+   Covers all gaps identified in audit:
+   stat cards, plan form rows, modal grids,
+   card-heading wrap, table padding, etc.
+========================================= */
+
+
+/* ── Stat cards: force single column below 576px ── */
+@media (max-width: 575px) {
+    .col-md-6,
+    .col-xl-3 {
+        /* Override Bootstrap col-md-6 so stat cards stack at phone width */
+        flex: 0 0 100%;
+        max-width: 100%;
+    }
+}
+
+
+/* ── Card heading: wrap on small phones so button doesn't crush title ── */
+@media (max-width: 575px) {
+    .card-heading {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .card-heading > div { flex: 1 1 100%; }
+    .card-heading .view-all-btn,
+    .card-heading .contrib-report-btn,
+    .card-heading .contrib-clear-btn {
+        align-self: flex-start;
+    }
+}
+
+
+/* ── Plan form: stack two-input rows on mobile ── */
+@media (max-width: 575px) {
+    .plan-duration-row,
+    .plan-account-row {
+        flex-direction: column;
+        gap: 10px;
+    }
+    .plan-duration-input {
+        width: 100%;
+        text-align: left;
+    }
+    .plan-duration-unit {
+        width: 100%;
+    }
+}
+
+
+/* ── Tables: reduce cell padding on small screens ── */
+@media (max-width: 575px) {
+    .table th,
+    .table td {
+        padding: 8px 10px;
+        font-size: 12px;
+    }
+    /* Compress payment schedule action column */
+    .pmt-view-btn {
+        padding: 4px 8px;
+        font-size: 11px;
+    }
+    /* Narrow the status badge */
+    .status {
+        padding: 3px 7px;
+        font-size: 9px;
+    }
+}
+
+/* ── Tables: horizontal scroll wrapper for all tables in tab panes ── */
+@media (max-width: 767px) {
+    .tab-pane .table-responsive {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        border-radius: 0 0 10px 10px;
+    }
+}
+
+
+/* ── Receipt/modal detail grid: single column on mobile ── */
+@media (max-width: 575px) {
+    .receipt-details {
+        grid-template-columns: 1fr !important;
+    }
+    /* Report stat row already handles 2-col at 767px — push to 1-col at 480px */
+    .report-stat-row {
+        grid-template-columns: 1fr 1fr !important;
+    }
+}
+
+@media (max-width: 400px) {
+    .report-stat-row {
+        grid-template-columns: 1fr !important;
+    }
+}
+
+
+/* ── Wallet card: tighter on very small phones ── */
+@media (max-width: 400px) {
+    .wallet-card-balance { font-size: 20px; }
+    .wallet-card         { padding: 14px 14px; }
+    .wallet-mini-stat strong { font-size: 13px; }
+}
+
+
+/* ── Dashboard header h1: scale down between 576–991px ── */
+@media (max-width: 991px) {
+    .dashboard-header h1,
+    .page-header h2 {
+        font-size: 20px;
+    }
+}
+
+
+/* ── Contributions history table: make it scrollable on mobile ── */
+@media (max-width: 767px) {
+    #contribHistoryTable,
+    #savingsHistoryTable,
+    #paymentTable {
+        display: block;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+}
+
+
+/* ── Dashboard main: fix double-padding conflict at 576px ──
+   The 991px block sets padding-bottom:72px !important for bottom-nav.
+   The 576px block sets padding:15px which overrides the !important bottom
+   only if it comes later. We ensure bottom-nav clearance wins. ── */
+@media (max-width: 575px) {
+    .dashboard-main {
+        padding: 72px 14px 72px !important;
+    }
+}
+
+
+/* ── Upcoming payment block: stack on mobile ── */
+@media (max-width: 575px) {
+    .upcoming-payment {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+    }
+    .payment-date {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: 8px;
+    }
+}
+
+
+/* ── Contribution action buttons: reduce font on tablet ── */
+@media (max-width: 767px) {
+    .contrib-btn {
+        font-size: 13px;
+    }
+}
+
+
+/* ── Savings plan preview panel: tighten on mobile ── */
+@media (max-width: 575px) {
+    .plan-preview {
+        padding: 10px 12px;
+    }
+    .plan-preview-row {
+        font-size: 12px;
+    }
+}
+
+
+/* ── Bottom navbar: fit 5 items on very narrow phones ── */
+@media (max-width: 360px) {
+    .bottom-nav-item {
+        padding: 4px 1px;
+    }
+    .bottom-nav-item i {
+        font-size: 18px;
+    }
+    .bottom-nav-item span {
+        font-size: 9px;
+    }
+}
+
+
+/* ── Modals: full-width on mobile ── */
+@media (max-width: 575px) {
+    .modal-dialog {
+        margin: 8px;
+    }
+    .modal-dialog.modal-lg,
+    .modal-dialog.modal-xl {
+        max-width: calc(100vw - 16px);
+    }
+    /* Receipt modal body padding */
+    .pmt-receipt-details { padding: 12px 14px; }
+    .pmt-receipt-row     { padding: 9px 0; }
+    .pmt-receipt-amount  { font-size: 28px; }
+
+    /* Withdrawal modal */
+    .wd-confirm-row  { padding: 10px 12px; }
+
+    /* Activity report stat row */
+    .report-modal-body { padding: 14px; }
+}
+
+
+/* ── Notif panel: full-width on small phones ── */
+@media (max-width: 575px) {
+    .notif-panel {
+        width: calc(100vw - 20px);
+        right: -50px;
+    }
+}
+
+
+/* ── Contributions tab wallet card: tighten on tablet ── */
+@media (max-width: 767px) {
+    .wallet-card-right {
+        width: 100%;
+        justify-content: space-around;
+        padding: 10px 14px;
+    }
+    .wallet-card {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .wallet-card-left {
+        width: 100%;
+    }
+}
+
+
+/* ── Stat cards row gap on mobile ── */
+@media (max-width: 575px) {
+    .row.g-3 { --bs-gutter-x: 0.75rem; --bs-gutter-y: 0.75rem; }
+}
+
+
+/* ── Dashboard guide list: smaller icon on tiny phones ── */
+@media (max-width: 400px) {
+    .dash-guide-icon { width: 30px; height: 30px; font-size: 14px; }
+    .dash-guide-list li strong { font-size: 12px; }
+}
