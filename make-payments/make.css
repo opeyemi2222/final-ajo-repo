@@ -1287,3 +1287,17 @@ body {
         padding: 12px 10px;
     }
 }
+
+
+/* =========================================
+   CONTENT CENTRING — MOBILE & TABLET
+========================================= */
+
+@media (max-width: 991px) {
+    .payment-main {
+        max-width: 680px;
+        margin-left: auto;
+        margin-right: auto;
+        box-sizing: border-box;
+    }
+}

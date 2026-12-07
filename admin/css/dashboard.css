@@ -705,3 +705,32 @@ body.dark-mode .table td:last-child {
         grid-template-columns: 1fr;
     }
 }
+
+
+/* =========================================
+   CONTENT CENTRING — MOBILE & TABLET
+   Keeps admin content centred in viewport
+   once the sidebar is hidden at ≤992px
+========================================= */
+
+@media (max-width: 992px) {
+    .content {
+        max-width: 760px;
+        margin-left: auto;
+        margin-right: auto;
+        box-sizing: border-box;
+        width: 100%;
+    }
+    .main {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+}
+
+@media (max-width: 768px) {
+    .content {
+        max-width: 100%;
+        padding: 16px;
+    }
+}

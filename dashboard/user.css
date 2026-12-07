@@ -3671,6 +3671,19 @@ body.dark .bottom-nav-item.active::before {
    card-heading wrap, table padding, etc.
 ========================================= */
 
+/* ── Global: prevent horizontal overflow on mobile ── */
+@media (max-width: 991px) {
+    html, body {
+        overflow-x: hidden;
+        width: 100%;
+    }
+    .dashboard-wrapper {
+        overflow-x: hidden;
+        width: 100%;
+        max-width: 100vw;
+    }
+}
+
 
 /* ── Stat cards: force single column below 576px ── */
 @media (max-width: 575px) {
@@ -3798,6 +3811,38 @@ body.dark .bottom-nav-item.active::before {
 @media (max-width: 575px) {
     .dashboard-main {
         padding: 72px 14px 72px !important;
+    }
+}
+
+
+/* =========================================
+   CONTENT CENTRING — MOBILE & TABLET
+   Keeps all content centred inside the
+   viewport on screens ≤991px where the
+   sidebar is hidden and main takes 100%.
+========================================= */
+
+@media (max-width: 991px) {
+    /* Inner content wrapper: cap width and centre */
+    .tab-content {
+        width: 100%;
+        max-width: 680px;
+        margin-left: auto;
+        margin-right: auto;
+    }
+
+    /* Each tab pane full-width inside the wrapper */
+    .tab-pane {
+        width: 100%;
+    }
+
+    /* Dashboard header centred */
+    .dashboard-header,
+    .page-header {
+        max-width: 680px;
+        margin-left: auto;
+        margin-right: auto;
+        width: 100%;
     }
 }
 

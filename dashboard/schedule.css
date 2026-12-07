@@ -486,3 +486,22 @@ body {
 
     cursor: not-allowed;
 }
+
+
+/* =========================================
+   CONTENT CENTRING — MOBILE & TABLET
+========================================= */
+
+@media (max-width: 991px) {
+    .schedule-main {
+        max-width: 680px;
+        margin-left: auto;
+        margin-right: auto;
+        padding-left: 16px;
+        padding-right: 16px;
+        box-sizing: border-box;
+    }
+    .schedule-layout {
+        grid-template-columns: 1fr;
+    }
+}

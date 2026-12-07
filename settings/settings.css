@@ -994,3 +994,19 @@ body.dark .settings-back-btn:hover {
         font-size: 13px;
     }
 }
+
+
+/* =========================================
+   CONTENT CENTRING — MOBILE & TABLET
+========================================= */
+
+@media (max-width: 991px) {
+    .settings-content {
+        max-width: 680px;
+        margin-left: auto;
+        margin-right: auto;
+        padding-left: 16px;
+        padding-right: 16px;
+        box-sizing: border-box;
+    }
+}

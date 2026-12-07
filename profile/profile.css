@@ -1075,3 +1075,26 @@ body.dark .profile-back-btn:hover {
         height: 64px !important;
     }
 }
+
+
+/* =========================================
+   CONTENT CENTRING — MOBILE & TABLET
+========================================= */
+
+@media (max-width: 991px) {
+    .profile-content {
+        max-width: 680px;
+        margin-left: auto;
+        margin-right: auto;
+        width: 100%;
+        padding-left: 16px;
+        padding-right: 16px;
+        box-sizing: border-box;
+    }
+    .profile-content-header {
+        max-width: 680px;
+        margin-left: auto;
+        margin-right: auto;
+        width: 100%;
+    }
+}
