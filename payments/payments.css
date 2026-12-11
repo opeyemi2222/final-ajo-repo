@@ -784,18 +784,13 @@ body.dark .pending-admin-notice > i    { color: #fcd34d !important; }
 
 @media (max-width: 991px) {
     .payments-main {
-        max-width: 680px;
+        display: block;
+        width: 100%;
+        max-width: 700px;
         margin-left: auto;
         margin-right: auto;
         padding-left: 16px;
         padding-right: 16px;
         box-sizing: border-box;
-    }
-    /* Ensure the page wrapper itself centres */
-    .payments-wrapper,
-    .payments-page {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
     }
 }

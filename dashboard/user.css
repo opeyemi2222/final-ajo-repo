@@ -1037,9 +1037,6 @@ body {
         width: 100%;
         margin-left: 0;
         padding: 82px 16px 20px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
     }
 
     .mobile-dashboard-header {
@@ -3617,7 +3614,7 @@ body.dark .wallet-card {
 
     /* Push main content above the bottom navbar */
     .dashboard-main {
-        padding-bottom: 72px !important;
+        padding-bottom: 80px;
     }
 
     /* Hide the old mobile sidebar hamburger button since we
@@ -3810,58 +3807,56 @@ body.dark .bottom-nav-item.active::before {
 /* ── Dashboard main: ensure bottom-nav clearance on small phones ── */
 @media (max-width: 575px) {
     .dashboard-main {
-        padding: 70px 12px 80px !important;
+        padding-top: 70px;
+        padding-bottom: 80px;
+        padding-left: 12px;
+        padding-right: 12px;
     }
 }
 
 
 /* =========================================
    CONTENT CENTRING — MOBILE & TABLET
-   Keeps all content centred inside the
-   viewport on screens ≤991px where the
-   sidebar is hidden and main takes 100%.
+   Uses .content-centre-wrap (wraps .tab-content
+   in user.html) so Bootstrap's own tab-content
+   rules are never overridden.
 ========================================= */
 
+/* Desktop: wrapper fills the sidebar-offset main area */
+.content-centre-wrap {
+    width: 100%;
+}
+
 @media (max-width: 991px) {
-    /* Make dashboard-main itself the centred column */
+    /* On mobile/tablet the sidebar is gone — centre the content column */
     .dashboard-main {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-    }
-
-    /* Every direct child of dashboard-main fills the centred column */
-    .dashboard-main > *,
-    .dashboard-main > .tab-content {
-        width: 100%;
-        max-width: 680px;
+        display: block;          /* override any previous flex attempt */
+        padding-left: 16px;
+        padding-right: 16px;
         box-sizing: border-box;
     }
 
-    /* Tab content and panes are full-width within that cap */
-    .tab-content,
-    .tab-pane {
+    .content-centre-wrap {
+        display: block;
         width: 100%;
-        max-width: 680px;
+        max-width: 700px;
+        margin-left: auto;
+        margin-right: auto;
         box-sizing: border-box;
     }
 
-    /* Dashboard header centred and capped */
+    /* Dashboard header sits above the wrapper — centre it too */
     .dashboard-header,
     .page-header {
+        max-width: 700px;
+        margin-left: auto;
+        margin-right: auto;
         width: 100%;
-        max-width: 680px;
-        box-sizing: border-box;
     }
 
-    /* Bootstrap rows still use full available width within the cap */
-    .tab-pane .row {
-        margin-left: 0;
-        margin-right: 0;
-    }
-    .tab-pane .row > [class*="col"] {
-        padding-left: 8px;
-        padding-right: 8px;
+    /* Bootstrap row gutters: prevent bleed outside the wrapper */
+    .content-centre-wrap .row {
+        --bs-gutter-x: 1rem;
     }
 }
 

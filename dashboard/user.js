@@ -659,6 +659,92 @@ function toDateStr(d) {
         String(d.getDate()).padStart(2, "0");
 }
 
+// =========================================
+// DEADLINE CALCULATION — pure helper
+// =========================================
+// calculateDeadline(startYMD, durNum, unit)
+//   startYMD : "YYYY-MM-DD"
+//   durNum   : positive integer
+//   unit     : "days" | "weeks" | "months" | "years"
+// Returns    : "YYYY-MM-DD"  (never shifts timezone)
+//
+// Month / year arithmetic uses calendar months (handles month-end clamping):
+//   Jan 31 + 1 month  = Feb 28 (not Mar 3)
+//   Feb 29 2028 + 1yr = Feb 28 2029
+// =========================================
+
+function calculateDeadline(startYMD, durNum, unit) {
+    if (!startYMD || !durNum || durNum <= 0) return "";
+
+    // Parse without timezone shift
+    var parts = startYMD.split("-");
+    var y = parseInt(parts[0], 10);
+    var m = parseInt(parts[1], 10) - 1; // 0-indexed
+    var d = parseInt(parts[2], 10);
+
+    switch (unit) {
+        case "days":
+            // Build a UTC midnight Date, add days, convert back
+            var dt = new Date(Date.UTC(y, m, d + durNum));
+            return _ymd(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate());
+
+        case "weeks":
+            var dt = new Date(Date.UTC(y, m, d + durNum * 7));
+            return _ymd(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate());
+
+        case "months": {
+            var newM = m + durNum;
+            var newY = y + Math.floor(newM / 12);
+            newM     = newM % 12;
+            // Clamp to last day of target month
+            var maxDay = _daysInMonth(newY, newM);
+            var newD   = Math.min(d, maxDay);
+            return _ymd(newY, newM + 1, newD);
+        }
+
+        case "years": {
+            var newY = y + durNum;
+            var maxDay = _daysInMonth(newY, m);
+            var newD   = Math.min(d, maxDay);
+            return _ymd(newY, m + 1, newD);
+        }
+
+        default:
+            return "";
+    }
+}
+
+// Zero-pad and format as YYYY-MM-DD
+function _ymd(y, m, d) {
+    return y + "-" +
+        String(m).padStart(2, "0") + "-" +
+        String(d).padStart(2, "0");
+}
+
+// Number of days in a calendar month (m = 0-indexed)
+function _daysInMonth(y, m) {
+    return new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+}
+
+// ---- Self-tests (run once at startup, log failures only) ----
+(function _deadlineTests() {
+    var cases = [
+        { start: "2026-12-11", n: 1,  u: "months", want: "2027-01-11" },
+        { start: "2026-01-31", n: 1,  u: "months", want: "2026-02-28" },
+        { start: "2026-12-11", n: 30, u: "days",   want: "2027-01-10" },
+        { start: "2028-02-29", n: 1,  u: "years",  want: "2029-02-28" }
+    ];
+    cases.forEach(function (tc) {
+        var got = calculateDeadline(tc.start, tc.n, tc.u);
+        if (got !== tc.want) {
+            console.error("[calculateDeadline] FAIL: " + tc.start +
+                " + " + tc.n + " " + tc.u +
+                "  →  got " + got + ", want " + tc.want);
+        }
+    });
+})();
+
+
 // ---- Calculate plan from current inputs ----
 function calculatePlan() {
     var goal      = parseFloat(document.getElementById("goalAmountInput").value);
@@ -697,6 +783,9 @@ function renderPlanPreview() {
     var preview = document.getElementById("planPreview");
     if (!preview) return;
 
+    // ── Auto-calculate and populate the deadline field ──────────
+    updateDeadlineField();
+
     if (!plan) {
         preview.classList.add("d-none");
         return;
@@ -725,6 +814,51 @@ function renderPlanPreview() {
         dlEl.style.color = dlRaw ? "#dc3545" : "#9ca3af";
     }
 }
+
+
+// =========================================
+// AUTO-CALCULATE DEADLINE FIELD
+// Reads startDate + duration inputs, calls
+// calculateDeadline(), and writes the result
+// into the read-only #planDeadline input.
+// =========================================
+
+function updateDeadlineField() {
+    var startRaw = ((document.getElementById("planStartDate")    || {}).value || "").trim();
+    var durNum   = parseInt(((document.getElementById("planDurationNum")  || {}).value || "0"), 10);
+    var durUnit  = ((document.getElementById("planDurationUnit") || {}).value || "months").toLowerCase();
+
+    var dlInput  = document.getElementById("planDeadline");
+    if (!dlInput) return;
+
+    if (!startRaw || !durNum || durNum <= 0) {
+        // Clear the field when inputs are incomplete
+        dlInput.value = "";
+        _refreshDeadlinePreview("");
+        return;
+    }
+
+    var computed = calculateDeadline(startRaw, durNum, durUnit);
+    dlInput.value = computed;   // native date input accepts YYYY-MM-DD
+    _refreshDeadlinePreview(computed);
+}
+
+// Keep the preview row text in sync with the computed value
+function _refreshDeadlinePreview(ymd) {
+    var dlEl = document.getElementById("planPreviewDeadline");
+    if (!dlEl) return;
+    if (ymd) {
+        var fmt = new Date(ymd + "T00:00:00").toLocaleDateString("en-GB", {
+            day: "2-digit", month: "short", year: "numeric"
+        });
+        dlEl.textContent = fmt;
+        dlEl.style.color = "#dc3545";
+    } else {
+        dlEl.textContent = "Not set";
+        dlEl.style.color = "#9ca3af";
+    }
+}
+
 
 // ---- Toggle between form and active summary ----
 
@@ -873,6 +1007,8 @@ function loadSavedPlan() {
     if (accNumEl  && plan.accountNumber) accNumEl.value  = plan.accountNumber;
     if (bankNameEl && plan.bankName)     bankNameEl.value = plan.bankName;
 
+    // Recalculate the deadline from the restored start + duration values
+    updateDeadlineField();
     renderPlanPreview();
 }
 
@@ -920,21 +1056,25 @@ function activatePlan() {
     plan.accountNumber = accountNumber;
     plan.bankName      = bankName;
 
-    // ── Read contribution deadline ──────────────────────────────
+    // ── Read contribution deadline (auto-calculated from start + duration) ──
+    // Ensure it's up to date before activating
+    updateDeadlineField();
     var deadlineRaw = ((document.getElementById("planDeadline") || {}).value || "").trim();
     if (!deadlineRaw) {
-        showPlanAlert("Please set a contribution deadline (closing date) for this plan.", "danger");
-        var dlEl = document.getElementById("planDeadline");
-        if (dlEl) dlEl.focus();
+        showPlanAlert("Could not calculate the contribution deadline. Please check your start date and duration.", "danger");
         return;
     }
     // Deadline must be on or after the plan's last payment date
     var deadlineDate = new Date(deadlineRaw + "T23:59:59");
     var lastPayDate  = new Date(plan.lastDate  + "T00:00:00");
     if (deadlineDate < lastPayDate) {
-        showPlanAlert("The contribution deadline must be on or after the last payment date (" +
+        showPlanAlert("The contribution deadline (" +
+            new Date(deadlineRaw + "T00:00:00").toLocaleDateString("en-GB",
+                { day:"2-digit", month:"short", year:"numeric" }) +
+            ") is before the last payment date (" +
             new Date(plan.lastDate + "T00:00:00").toLocaleDateString("en-GB",
-                { day:"2-digit", month:"short", year:"numeric" }) + ").", "danger");
+                { day:"2-digit", month:"short", year:"numeric" }) +
+            "). Please increase your duration.", "danger");
         return;
     }
     plan.deadline = deadlineRaw;  // "YYYY-MM-DD"
@@ -1050,12 +1190,22 @@ function initSavingsPlan() {
     }
 
     // Live preview on any input change
+    // Note: planDeadline is read-only (auto-calculated) so it is NOT in this list
     ["goalAmountInput", "planDurationNum", "planDurationUnit",
-     "planFrequency", "planStartDate", "planDeadline"].forEach(function (id) {
+     "planFrequency", "planStartDate"].forEach(function (id) {
         var el = document.getElementById(id);
         if (el) {
             el.addEventListener("input",  renderPlanPreview);
             el.addEventListener("change", renderPlanPreview);
+        }
+    });
+
+    // Wire deadline-specific recalculation directly on the three source fields
+    ["planStartDate", "planDurationNum", "planDurationUnit"].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) {
+            el.addEventListener("input",  updateDeadlineField);
+            el.addEventListener("change", updateDeadlineField);
         }
     });
 
@@ -2690,17 +2840,23 @@ function openContribHistory() {
     }
 
     // Wire up filter + search (clone to remove old listeners)
+    // IMPORTANT: reassign the local variables to the new clones so the
+    // renderRows closure reads the correct (live) DOM nodes.
     if (filterEl) {
         var newFilter = filterEl.cloneNode(true);
         filterEl.parentNode.replaceChild(newFilter, filterEl);
         newFilter.value = "all";
+        filterEl = newFilter;                       // ← point closure at new node
         newFilter.addEventListener("input", renderRows);
+        newFilter.addEventListener("change", renderRows);
     }
     if (searchEl) {
         var newSearch = searchEl.cloneNode(true);
         searchEl.parentNode.replaceChild(newSearch, searchEl);
         newSearch.value = "";
-        newSearch.addEventListener("input", renderRows);
+        searchEl = newSearch;                       // ← point closure at new node
+        newSearch.addEventListener("input",  renderRows);
+        newSearch.addEventListener("change", renderRows);
     }
 
     // Wire up CSV export

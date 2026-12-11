@@ -715,22 +715,20 @@ body.dark-mode .table td:last-child {
 
 @media (max-width: 992px) {
     .content {
+        display: block;
+        width: 100%;
         max-width: 760px;
         margin-left: auto;
         margin-right: auto;
+        padding-left: 18px;
+        padding-right: 18px;
         box-sizing: border-box;
-        width: 100%;
-    }
-    .main {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
     }
 }
 
 @media (max-width: 768px) {
     .content {
-        max-width: 100%;
-        padding: 16px;
+        padding-left: 14px;
+        padding-right: 14px;
     }
 }

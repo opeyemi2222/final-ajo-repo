@@ -292,6 +292,7 @@
                  TAB CONTENT
             ================================== -->
 
+            <div class="content-centre-wrap">
             <div class="tab-content" id="dashboardTabsContent">
 
 
@@ -932,15 +933,16 @@
                                         style="padding-left:14px;">
                                 </div>
 
-                                <!-- ── Contribution Deadline ── -->
+                                <!-- ── Contribution Deadline (auto-calculated) ── -->
                                 <div class="plan-field">
                                     <label class="contrib-label" for="planDeadline">
-                                        <i class="bi bi-clock-history me-1 text-danger"></i>Contribution Deadline <span class="text-danger">*</span>
+                                        <i class="bi bi-clock-history me-1 text-danger"></i>Contribution Deadline
                                     </label>
                                     <input type="date" id="planDeadline" class="contrib-input"
-                                        style="padding-left:14px;">
+                                        style="padding-left:14px; background:#f1f5f9; color:#6b7280; cursor:default;"
+                                        readonly tabindex="-1">
                                     <small class="text-muted d-block mt-1" style="font-size:11px;">
-                                        The closing date for this savings plan. Unpaid payments after this date are automatically cleared.
+                                        Automatically calculated from your start date and duration. Unpaid payments after this date are automatically cleared.
                                     </small>
                                 </div>
 
@@ -1523,6 +1525,7 @@
 
 
             </div>
+            </div><!-- /content-centre-wrap -->
 
 
         </main>
