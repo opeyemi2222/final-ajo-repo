@@ -1036,7 +1036,10 @@ body {
     .dashboard-main {
         width: 100%;
         margin-left: 0;
-        padding: 82px 20px 20px;
+        padding: 82px 16px 20px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
     }
 
     .mobile-dashboard-header {
@@ -1149,7 +1152,7 @@ body {
 @media (max-width: 576px) {
 
     .dashboard-main {
-        padding: 15px;
+        /* padding handled by the responsive-fixes section below */
     }
 
 
@@ -3804,13 +3807,10 @@ body.dark .bottom-nav-item.active::before {
 }
 
 
-/* ── Dashboard main: fix double-padding conflict at 576px ──
-   The 991px block sets padding-bottom:72px !important for bottom-nav.
-   The 576px block sets padding:15px which overrides the !important bottom
-   only if it comes later. We ensure bottom-nav clearance wins. ── */
+/* ── Dashboard main: ensure bottom-nav clearance on small phones ── */
 @media (max-width: 575px) {
     .dashboard-main {
-        padding: 72px 14px 72px !important;
+        padding: 70px 12px 80px !important;
     }
 }
 
@@ -3823,26 +3823,45 @@ body.dark .bottom-nav-item.active::before {
 ========================================= */
 
 @media (max-width: 991px) {
-    /* Inner content wrapper: cap width and centre */
-    .tab-content {
-        width: 100%;
-        max-width: 680px;
-        margin-left: auto;
-        margin-right: auto;
+    /* Make dashboard-main itself the centred column */
+    .dashboard-main {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
     }
 
-    /* Each tab pane full-width inside the wrapper */
+    /* Every direct child of dashboard-main fills the centred column */
+    .dashboard-main > *,
+    .dashboard-main > .tab-content {
+        width: 100%;
+        max-width: 680px;
+        box-sizing: border-box;
+    }
+
+    /* Tab content and panes are full-width within that cap */
+    .tab-content,
     .tab-pane {
         width: 100%;
+        max-width: 680px;
+        box-sizing: border-box;
     }
 
-    /* Dashboard header centred */
+    /* Dashboard header centred and capped */
     .dashboard-header,
     .page-header {
-        max-width: 680px;
-        margin-left: auto;
-        margin-right: auto;
         width: 100%;
+        max-width: 680px;
+        box-sizing: border-box;
+    }
+
+    /* Bootstrap rows still use full available width within the cap */
+    .tab-pane .row {
+        margin-left: 0;
+        margin-right: 0;
+    }
+    .tab-pane .row > [class*="col"] {
+        padding-left: 8px;
+        padding-right: 8px;
     }
 }
 
